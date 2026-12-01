@@ -1,9 +1,7 @@
-﻿// ===== 새로 추가 : 파일 전체 (비어 있던 클래스를 구조물 표 데이터로 새로 작성) =====
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace PROJECT3D
 {
-    // [변경] 빈 클래스 → 구조물 표(structures.tsv) 데이터
     public enum StructureType
     {
         Heal,   // 회복 : 활성화한 플레이어 최대 체력의 Value% 회복
@@ -36,4 +34,3 @@ namespace PROJECT3D
         public string Description;
     }
 }
-// ===== 새로 추가 끝 =====

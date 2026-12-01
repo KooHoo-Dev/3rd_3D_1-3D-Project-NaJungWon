@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 
-// ===== 새로 추가 : 파일 전체 (회복 구조물) =====
 namespace PROJECT3D
 {
     // 회복 구조물 : 활성화한 플레이어가 최대 체력의 Value% 회복 (Value는 구조물 표)
@@ -17,4 +16,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

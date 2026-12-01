@@ -3,7 +3,6 @@ using Study.Utilities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// ===== 새로 추가 : 파일 전체 (구조물 소환 / 상호작용) =====
 namespace PROJECT3D
 {
     // 구조물 관리
@@ -18,7 +17,7 @@ namespace PROJECT3D
         private const string GaugeUIKey = "PROJECT3D/Prefabs/UI/StructureGauge"; // 게이지 UI 프리팹 (Resources)
 
         [Header("소환")]
-        [SerializeField] private int maxCount = 4;               // [변경] 3 → 4 : 맵 전체에 동시에 있을 수 있는 구조물 수 (모든 종류 합)
+        [SerializeField] private int maxCount = 4;               // 맵 전체에 동시에 있을 수 있는 구조물 수 (모든 종류 합)
         [SerializeField] private float firstSpawnDelay = 5f;     // 게임 시작 후 첫 소환까지(초) // [변경] 소환 간격은 표의 SpawnInterval (종류마다)
         [SerializeField] private float minPlayerDistance = 10f;  // 플레이어 바로 옆에는 안 나오게
         [SerializeField] private float minStructureGap = 10f;    // 구조물끼리 최소 간격
@@ -94,7 +93,7 @@ namespace PROJECT3D
                 if (spawned[i].gameObject.activeSelf == false) spawned.RemoveAt(i);
             }
 
-            // [변경] 종류마다 자기 주기로 (주기가 되면 최대 수를 넘지 않을 때만 하나)
+            // 종류마다 자기 주기로 (주기가 되면 최대 수를 넘지 않을 때만 하나)
             for (int i = 0; i < spawnableDefs.Count; i++)
             {
                 spawnTimers[i] -= deltaTime;
@@ -107,7 +106,7 @@ namespace PROJECT3D
             }
         }
 
-        // [변경] SpawnRandom → Spawn(def) : 종류를 정해서 소환
+        // SpawnRandom → Spawn(def) : 종류를 정해서 소환
         private void Spawn(StructureDef def)
         {
             if (TryFindSpawnPosition(out Vector3 position) == false) return; // 자리를 못 찾으면 다음 주기에
@@ -146,7 +145,7 @@ namespace PROJECT3D
             return false;
         }
 
-        // 새로 추가 : 맵에 있는 이 종류 구조물 수 (올라오는 / 사라지는 중 포함)
+        // 맵에 있는 이 종류 구조물 수 (올라오는 / 사라지는 중 포함)
         private int CountSpawned(StructureDef def)
         {
             int count = 0;
@@ -178,7 +177,7 @@ namespace PROJECT3D
                 return;
             }
 
-            Structure nearest = FindNearestStructure(player.transform.position); // [변경] 플레이어 획득 범위 → 구조물마다 정한 상호작용 거리
+            Structure nearest = FindNearestStructure(player.transform.position); // 플레이어 획득 범위 → 구조물마다 정한 상호작용 거리
             if (nearest != interactTarget)
             {
                 interactTarget = nearest; // 다른 구조물로 바뀌면 처음부터
@@ -210,7 +209,7 @@ namespace PROJECT3D
             if (gaugeUI != null) gaugeUI.Hide();
         }
 
-        // [변경] 각 구조물의 상호작용 거리(InteractRange, 수평) 안에 들어온 것 중 가장 가까운 구조물
+        // 각 구조물의 상호작용 거리(InteractRange, 수평) 안에 들어온 것 중 가장 가까운 구조물
         private Structure FindNearestStructure(Vector3 position)
         {
             Structure nearest = null;
@@ -247,4 +246,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

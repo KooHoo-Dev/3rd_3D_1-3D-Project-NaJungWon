@@ -1,12 +1,10 @@
-﻿// ===== 새로 추가 : 파일 전체 (비어 있던 클래스를 구조물 표 데이터로 새로 작성) =====
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using Jay.FileIO;
 using UnityEngine;
 
 namespace PROJECT3D
 {
-    // [변경] 빈 클래스 → 구조물 표(structures.tsv) 로드 (스킬 표와 같은 방식)
     public class StructureTable
     {
         private const string TableName = "Table/PROJECT3D/structures.tsv";
@@ -51,4 +49,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

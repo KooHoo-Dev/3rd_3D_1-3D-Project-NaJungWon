@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 
-// ===== 새로 추가 : 파일 전체 (자석 구조물) =====
 namespace PROJECT3D
 {
     // 자석 구조물 : 맵에 있는 경험치 구슬이 전부 활성화한 플레이어에게 날아간다
@@ -17,4 +16,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

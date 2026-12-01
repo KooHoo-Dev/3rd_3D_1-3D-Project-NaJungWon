@@ -2,7 +2,6 @@
 using DG.Tweening;
 using UnityEngine;
 
-// ===== 새로 추가 : 파일 전체 (구조물 부모) =====
 namespace PROJECT3D
 {
     // 구조물의 부모 클래스 (회복 / 자석 / 보스)
@@ -41,7 +40,7 @@ namespace PROJECT3D
             Actives.Remove(this);
         }
 
-        // 새로 추가 : 상호작용 범위 (수평 거리라 바닥 원으로. 상호작용 가능 = 초록, 올라오는 중 / 사라지는 중 = 노랑)
+        // 상호작용 범위 (수평 거리라 바닥 원으로. 상호작용 가능 = 초록, 올라오는 중 / 사라지는 중 = 노랑)
         private void OnDrawGizmos()
         {
             if (drawRangeGizmo == false || interactRange <= 0f) return;
@@ -129,4 +128,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

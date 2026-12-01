@@ -28,6 +28,7 @@ namespace PROJECT3D
 
         public EnemyControllerBase Controller { get; private set; }
         public bool Ready => enemyDef != null;
+        public EnemyDef Def => enemyDef; // 새로 추가 (임시 : 검수 / 수정 전) : 드랍 표에서 몹 ID 확인용
         public Vector2Int RegistryCell { get; set; } // EnemyRegistry가 쓰는 '지금 들어 있는 칸' (Spartial Grid용)
 
         // 풀이 넣어 주는 값 (프리팹 이름)

@@ -18,6 +18,8 @@ namespace PROJECT3D
         public float Value;
         public float SpawnInterval; // 새로 추가
         public int MaxCount;        // 새로 추가
+        public InteractMode InteractMode; // 새로 추가 (임시) : Hold / Zone
+        public float InteractTime;        // 새로 추가 (임시) : 게이지가 다 차는 시간(초). 0 이하면 프리팹 값
         public string Description;
     }
 
@@ -31,6 +33,8 @@ namespace PROJECT3D
         public float Value;      // 구조물마다 쓰는 값 (회복 = 최대 체력 %)
         public float SpawnInterval; // 새로 추가 : 이 종류의 소환 주기(초)
         public int MaxCount;        // 새로 추가 : 맵에 이 종류가 동시에 있을 수 있는 수
+        public InteractMode InteractMode; // 새로 추가 (임시) : 상호작용 방식
+        public float InteractTime;        // 새로 추가 (임시) : 게이지가 다 차는 시간(초). 0 이하면 프리팹 값
         public string Description;
     }
 }

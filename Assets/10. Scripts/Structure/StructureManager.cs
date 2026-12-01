@@ -1,21 +1,16 @@
 ﻿using System.Collections.Generic;
-using Study.Utilities;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace PROJECT3D
 {
     // 구조물 관리
     //  1. 소환 : [변경] 종류마다 자기 주기(표의 SpawnInterval)로 맵의 걸을 수 있는 칸 중 랜덤 자리에 하나
     //           종류별 최대 수(표의 MaxCount)와 맵 전체 최대 수(maxCount)를 둘 다 넘지 않을 때만 소환
-    //  2. 상호작용 : 구조물마다 정한 상호작용 거리(Structure.InteractRange) 안의 가장 가까운 구조물에서
-    //           F키를 누르고 있는 동안 게이지가 차고, 다 차면 구조물 효과 발동 (떼면 게이지 0)
-    //  - 게이지는 StructureGaugeUI (Resources 프리팹, 자기 캔버스 포함)에 표시
+    //  2. [변경] (임시 : 검수 / 수정 전) 상호작용(F키 게이지 / 게이지 UI)은 InteractionSystem으로 옮겼다
+    //           → 이 클래스는 소환만 담당
     //  - GameManager가 게임 시작 때 StartSpawn을 부른다 (씬에 없으면 GameManager가 만든다)
     public class StructureManager : MonoBehaviour
     {
-        private const string GaugeUIKey = "PROJECT3D/Prefabs/UI/StructureGauge"; // 게이지 UI 프리팹 (Resources)
-
         [Header("소환")]
         [SerializeField] private int maxCount = 4;               // 맵 전체에 동시에 있을 수 있는 구조물 수 (모든 종류 합)
         [SerializeField] private float firstSpawnDelay = 5f;     // 게임 시작 후 첫 소환까지(초) // [변경] 소환 간격은 표의 SpawnInterval (종류마다)
@@ -23,28 +18,24 @@ namespace PROJECT3D
         [SerializeField] private float minStructureGap = 10f;    // 구조물끼리 최소 간격
         [SerializeField] private int maxTryCount = 30;           // 자리 찾기 최대 시도 횟수
 
-        [Header("상호작용")]
-        [SerializeField] private float interactTime = 1.5f;      // F키를 이만큼(초) 누르고 있어야 발동
+        // [변경] (임시) [Header("상호작용")] interactTime 삭제 → 구조물 프리팹 / structures.tsv의 InteractTime
 
         private readonly List<StructureDef> spawnableDefs = new List<StructureDef>(); // 소환할 수 있는 구조물 (프리팹 있는 줄)
         private readonly List<Structure> spawned = new List<Structure>();             // 내가 소환한 구조물 (올라오는 / 사라지는 중 포함)
         private readonly List<float> spawnTimers = new List<float>(); // [변경] 종류마다 다음 소환까지 남은 시간 (spawnableDefs와 같은 순서)
-        private StructureGaugeUI gaugeUI;
         private bool isRunning;
-
-        private Structure interactTarget; // 지금 게이지를 채우는 구조물
-        private float holdTime;           // F키를 누르고 있던 시간
+        // [변경] (임시) gaugeUI / interactTarget / holdTime 삭제 → InteractionSystem
 
         #region UnityMethod
 
         private void Update()
         {
             if (isRunning == false || LocalPlayer.Instance == null) return;
-            if (WorldClock.Instance.IsPaused) return; // 일시정지 중에는 소환 / 게이지 멈춤
+            if (WorldClock.Instance.IsPaused) return; // 일시정지 중에는 소환 멈춤
 
             float deltaTime = WorldClock.Instance.DeltaTime;
             UpdateSpawn(deltaTime);
-            UpdateInteract(LocalPlayer.Instance, deltaTime);
+            // [변경] (임시) UpdateInteract 삭제 → InteractionSystem.Update
         }
 
         #endregion
@@ -64,17 +55,9 @@ namespace PROJECT3D
                 spawnTimers.Add(firstSpawnDelay); // [변경] 모든 종류가 첫 소환은 firstSpawnDelay 뒤에
             }
 
-            if (gaugeUI == null)
-            {
-                StructureGaugeUI prefab = Resources.Load<StructureGaugeUI>(GaugeUIKey);
-                if (prefab != null) gaugeUI = Instantiate(prefab);
-                else Debug.LogWarning($"[StructureManager] {GaugeUIKey} 경로에 게이지 UI 없음");
-            }
-            if (gaugeUI != null) gaugeUI.Hide();
+            // [변경] (임시) 게이지 UI 생성 → InteractionSystem.Init
 
             spawned.Clear();
-            interactTarget = null;
-            holdTime = 0f;
             isRunning = true;
             Debug.Log($"[StructureManager] 소환할 수 있는 구조물 {spawnableDefs.Count}종");
         }
@@ -167,69 +150,8 @@ namespace PROJECT3D
 
         #endregion
 
-        #region 상호작용
-
-        private void UpdateInteract(Player player, float deltaTime)
-        {
-            if (player.Stat.IsDead)
-            {
-                ResetInteract();
-                return;
-            }
-
-            Structure nearest = FindNearestStructure(player.transform.position); // 플레이어 획득 범위 → 구조물마다 정한 상호작용 거리
-            if (nearest != interactTarget)
-            {
-                interactTarget = nearest; // 다른 구조물로 바뀌면 처음부터
-                holdTime = 0f;
-            }
-
-            if (interactTarget == null)
-            {
-                if (gaugeUI != null) gaugeUI.Hide();
-                return;
-            }
-
-            // 누르고 있는 동안만 차고, 떼면 처음부터
-            if (SimpleInput.GetKey(Key.F)) holdTime += deltaTime;
-            else holdTime = 0f;
-
-            if (gaugeUI != null) gaugeUI.Show(interactTarget.Def.Name, holdTime / interactTime);
-
-            if (holdTime < interactTime) return;
-
-            interactTarget.Activate(player);
-            ResetInteract();
-        }
-
-        private void ResetInteract()
-        {
-            interactTarget = null;
-            holdTime = 0f;
-            if (gaugeUI != null) gaugeUI.Hide();
-        }
-
-        // 각 구조물의 상호작용 거리(InteractRange, 수평) 안에 들어온 것 중 가장 가까운 구조물
-        private Structure FindNearestStructure(Vector3 position)
-        {
-            Structure nearest = null;
-            float nearestDistance = float.MaxValue;
-
-            for (int i = 0; i < Structure.Actives.Count; i++)
-            {
-                Structure structure = Structure.Actives[i];
-                float distance = FlatDistanceSqr(structure.transform.position, position);
-                float range = structure.InteractRange;
-                if (distance > range * range) continue;    // 이 구조물의 상호작용 거리 밖
-                if (distance >= nearestDistance) continue; // 더 가까운 구조물이 이미 있음
-
-                nearestDistance = distance;
-                nearest = Structure.Actives[i];
-            }
-            return nearest;
-        }
-
-        #endregion
+        // [변경] (임시) #region 상호작용 (UpdateInteract / ResetInteract / FindNearestStructure) 삭제
+        //        → InteractionSystem.UpdateHold / ResetHold / FindNearestHold 로 옮김
 
         #region 도우미
 

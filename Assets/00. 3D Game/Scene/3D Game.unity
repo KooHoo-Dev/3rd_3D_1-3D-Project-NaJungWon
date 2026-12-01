@@ -8961,6 +8961,7 @@ MonoBehaviour:
   inGameUI: {fileID: 1855322247}
   gameOverPanel: {fileID: 1987489244}
   structureManager: {fileID: 1273905685}
+  interactionSystem: {fileID: 0}
 --- !u!1 &545622506
 GameObject:
   m_ObjectHideFlags: 0
@@ -18921,7 +18922,6 @@ MonoBehaviour:
   minPlayerDistance: 10
   minStructureGap: 10
   maxTryCount: 30
-  interactTime: 1.5
 --- !u!1 &1276590556
 GameObject:
   m_ObjectHideFlags: 0
@@ -25569,6 +25569,7 @@ MonoBehaviour:
   bigOrbPrefab: {fileID: 3343965013674207071, guid: 0a1c9641f7d4db84ba5ef6bffc657e2d, type: 3}
   bigOrbMultiplier: 5
   spawnHeight: 0.5
+  scatterRadius: 0.8
 --- !u!1 &1754389210
 GameObject:
   m_ObjectHideFlags: 0

@@ -41,6 +41,8 @@ namespace PROJECT3D
                     Value = dto.Value,
                     SpawnInterval = dto.SpawnInterval, // 새로 추가
                     MaxCount = dto.MaxCount,           // 새로 추가
+                    InteractMode = dto.InteractMode,   // 새로 추가 (임시)
+                    InteractTime = dto.InteractTime,   // 새로 추가 (임시)
                     Description = dto.Description,
                 });
             }

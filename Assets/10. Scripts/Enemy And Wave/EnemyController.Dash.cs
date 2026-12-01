@@ -41,6 +41,7 @@ namespace PROJECT3D
         private SummonHit dashHit;       // 이번 돌진에 띄운 범위 공격
 
         private float DashDistance => attackRange * 2f; // 돌진 거리 (플레이어를 지나 반대편 같은 거리까지)
+        private float MaxDashTime  => DashDistance / Mathf.Max(dashSpeed, 0.01f) * 1.5f; // 돌진 최대 시간 (안전장치)
 
         // 돌진 중일 때만 속도를 변경
         protected override float MoveSpeed => state == DashState.Dash ? dashSpeed : base.MoveSpeed;
@@ -114,10 +115,12 @@ namespace PROJECT3D
 
                 case DashState.Dash:
                     // 정해 둔 방향으로만 빠르게 이동
-                    IsMoving = ApplyMovement(dashDirection, deltaTime);
+                    //  ApplyMovement는 막히면 추격 방향 / 벽 미끄러짐으로 우회해서 계속 true를 돌려준다
+                    //  → 벽·절벽에서 멈추지 않고 플레이어 주변을 돌진 속도로 맴도는 버그. 돌진은 직선 한 걸음만 시도한다
+                    IsMoving = TryStep(dashDirection, deltaTime);
 
-                    // 돌진 거리만큼 갔거나 벽에 막혔으면 돌진 종료
-                    if (GetDashMoved() >= DashDistance || IsMoving == false)
+                    // 돌진 거리만큼 갔거나, 벽에 막혔거나, 시간이 넘었으면(안전장치) 돌진 종료
+                    if (GetDashMoved() >= DashDistance || IsMoving == false || stateTimer <= -MaxDashTime)
                     {
                         EndDashHit();
                         ChangeState(DashState.Rest, restTime);

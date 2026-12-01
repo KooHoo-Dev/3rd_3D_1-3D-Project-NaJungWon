@@ -262,7 +262,8 @@ namespace PROJECT3D
         }
 
         // move 방향으로 한 걸음 (그 칸으로 갈 수 있을 때만)
-        private bool TryStep(Vector3 move, float deltaTime)
+        // 우회(추격 방향 / 벽 미끄러짐) 없이 그 방향 그대로만 간다 → 돌진처럼 직선 이동에 사용
+        protected bool TryStep(Vector3 move, float deltaTime)
         {
             if (move.sqrMagnitude < 0.0001f) return false;
 

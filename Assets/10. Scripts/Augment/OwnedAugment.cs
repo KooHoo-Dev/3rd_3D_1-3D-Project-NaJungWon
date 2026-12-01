@@ -1,7 +1,6 @@
 ﻿namespace PROJECT3D
 {
     // 플레이어가 보유 중인 증강 1개의 상태
-    // BS Project에서 CardInfo(카드 UI)가 들고 있던 upgradeCount, isArousal, weaponInstance를 여기로 옮겼다
     // 카드 UI는 그리기만 하고, 레벨/진화 상태는 이 클래스가 관리한다
     public class OwnedAugment
     {

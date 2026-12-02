@@ -58,6 +58,7 @@ namespace PROJECT3D
         {
             if (Grid == null) return;
             Physics.SyncTransforms();
+            DecalGroundLayer.Apply(); // 범위표시(Decal) Rendering Layer를 GameObject 레이어에 맞춘다
 
             for (int z = 0; z < Grid.Depth; z++)
             {

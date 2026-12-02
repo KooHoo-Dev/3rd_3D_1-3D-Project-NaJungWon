@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
-using DTT.AreaOfEffectRegions;
 using UnityEngine;
+// [변경] 삭제 : using DTT.AreaOfEffectRegions (DTT 범위표시를 안 쓴다 → ArtilleryRangeIndicator)
 
 namespace PROJECT3D
 {
@@ -18,8 +18,11 @@ namespace PROJECT3D
         [SerializeField] private bool followOwner = false;      // 켜면 주인을 따라 움직인다 (끄면 생긴 좌표에 고정)
         [SerializeField] private bool hitOncePerTarget = false; // 켜면 같은 적은 한 번만 때린다 (쓸고 지나가는 판정)
 
-        [Header("범위표시 (DTT Circle Region. 없으면 생략)")]
-        [SerializeField] private CircleRegion warningCircle; // 자식에 넣은 Circle 1 Region. delay 동안 Fill Progress 0 → 1, 1이 되는 순간 첫 판정
+        // [변경] CircleRegion warningCircle(DTT 메시 원) → ArtilleryRangeIndicator warningSphere (자체 셰이더 범위표시 하나)
+        //        프리팹 연결도 바뀜 : 자식 Circle 1 Region → Prefab/RangeIndicator/ArtilleryRangeIndicator 에셋
+        [Header("범위표시 (없으면 생략). delay 동안 진행도 0 → 1, 1이 되는 순간 첫 판정")]
+        [SerializeField] private ArtilleryRangeIndicator warningSphere; // Prefab/RangeIndicator/ArtilleryRangeIndicator 연결 (프리팹 에셋이면 내 자식으로 생성)
+                                                                        // 판정 구와 겹치는 표면(경사 / 장애물 위)에 그리고, 표면이 구 밖이면 구 중심 높이 허공에 원으로
 
         private Vector3 followOffset;                                      // 주인과의 위치 차이 (월드 기준이라 주인이 돌아도 방향은 그대로)
         private HashSet<CombatEntity> hitTargets = new HashSet<CombatEntity>(); // 이미 맞힌 적 (hitOncePerTarget용)
@@ -36,7 +39,13 @@ namespace PROJECT3D
         protected override void Awake()
         {
             base.Awake();
-            RegionMaterialUtil.UseOwnMaterials(warningCircle); // 여러 개가 동시에 떠도 진행도가 따로 보이게
+
+            // [변경] RegionMaterialUtil.UseOwnMaterials(warningCircle) → 아래로 교체
+            // 범위표시 : 프리팹 에셋을 연결했으면 내 자식으로 생성 (머티리얼 복사는 ArtilleryRangeIndicator가 한다)
+            if (warningSphere == null) return;
+            if (warningSphere.gameObject.scene.IsValid() == false)
+                warningSphere = Instantiate(warningSphere, transform);
+            warningSphere.SetVisible(false);
         }
 
         private void Update()
@@ -158,15 +167,15 @@ namespace PROJECT3D
         // 반경은 판정 반경(currentHitRadius)과 같게, 진행도는 생기고 지난 시간 / delay. 첫 판정 뒤에는 끈다
         private void UpdateWarning()
         {
-            if (warningCircle == null) return;
+            if (warningSphere == null) return;
 
             bool isWarning = timer < currentDelay;
-            if (warningCircle.gameObject.activeSelf != isWarning) warningCircle.gameObject.SetActive(isWarning);
+            warningSphere.SetVisible(isWarning); // [변경] gameObject.SetActive 직접 비교 → SetVisible
             if (isWarning == false) return;
 
-            float scale = warningCircle.transform.lossyScale.x;            // 범위 증가로 커진 크기를 빼고 넣어야 판정과 크기가 같다
-            warningCircle.Radius = (scale > 0f) ? currentHitRadius / scale : currentHitRadius;
-            warningCircle.FillProgress = timer / currentDelay;
+            // [변경] 반경(lossyScale로 되돌린 값) / FillProgress를 따로 넣던 것 → Show 한 번으로
+            //        위치 = 구 중심, 반경 = 판정 반경 그대로(크기 보정은 ArtilleryRangeIndicator가 한다)
+            warningSphere.Show(transform.position, currentHitRadius, timer / currentDelay);
         }
 
         #endregion

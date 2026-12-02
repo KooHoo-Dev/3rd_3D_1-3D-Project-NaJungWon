@@ -1231,8 +1231,7 @@ MonoBehaviour:
   restTime: 1
   dashHitPrefab: {fileID: 5100000000000000003, guid: 9bd973ba6b054ed3b6ecf273f04bc038, type: 3}
   damageMultiplier: 2
-  dashWarning: {fileID: 795787725143366521, guid: 1b40bff14bb60674aaef8e1377ca515e, type: 3}
-  warningHeight: 0.05
+  dashWarning: {fileID: 7200000000000000005, guid: b5c37d08c27a4053aa9fe98fad4267ef, type: 3}
 --- !u!1 &5088920701835045783
 GameObject:
   m_ObjectHideFlags: 0
@@ -1574,7 +1573,7 @@ SkinnedMeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 4294967295
+  m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 81d2b67dc7484724095d4343217c4e31, type: 2}

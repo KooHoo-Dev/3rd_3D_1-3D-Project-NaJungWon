@@ -1,14 +1,14 @@
-﻿using DTT.AreaOfEffectRegions;
-using UnityEngine;
+﻿using UnityEngine;
+// [변경] 삭제 : using DTT.AreaOfEffectRegions (DTT 범위표시를 안 쓴다 → DashRangeIndicator)
 
 namespace PROJECT3D
 {
     // 일정 시간마다 돌진하는 지상 몹
     //  추격 → (쿨타임이 차고 attackRange 안이면) 준비(멈춤 + 범위표시) → 돌진(방향 고정, 빠르게) → 휴식(멈춤) → 추격 ...
     //      범위 프리팹 설정 : followOwner 켬, hitOncePerTarget 켬(한 번만 맞힘), 반경 = 몸 반경 + 명중 여유
-    //  준비 동안 돌진할 길을 DTT Line Region으로 먼저 긋고, Fill Progress가 1이 되면 그 선 위를 그대로 돌진
+    //  준비 동안 돌진할 길을 범위표시(DashRangeIndicator)로 지형 위에 먼저 긋고, 진행도가 1이 되면 그 선 위를 그대로 돌진 // [변경] DTT Line Region → DashRangeIndicator
     //      - 돌진 거리 = attackRange × 2 (플레이어를 지나 반대편 같은 거리까지)
-    //      - 범위표시 길이 = 돌진 거리, 폭 = 내 몸 지름 + 명중 여유 (실제 명중 판정과 같은 폭)
+    //      - 범위표시 길이 = 실제로 갈 수 있는 거리 (낭떠러지 / 장애물 앞까지. 화살촉 끝 = 멈추는 지점), 폭 = 명중 판정과 같은 폭 // [변경] 돌진 거리 → 실제로 갈 수 있는 거리
     public class Dash : GroundNormal
     {
         private enum DashState
@@ -29,9 +29,11 @@ namespace PROJECT3D
         [SerializeField] private HitUnit dashHitPrefab;         // 돌진하는 동안 몸을 따라가는 범위 공격
         [SerializeField] private float   damageMultiplier = 2f; // 표의 Damage에 곱할 배율 (BS: 돌진 중 2배)
 
-        [Header("범위표시 설정 (DTT Line Region. 몹 프리팹 자식)")]
-        [SerializeField] private LineRegion dashWarning;            // Line 3 Region을 자식으로 넣고 연결 (없으면 범위표시 없이 돌진)
-        [SerializeField] private float      warningHeight = 0.05f;  // 바닥에서 살짝 띄우기 (바닥과 겹쳐 깜빡이지 않게)
+        // [변경] LineRegion dashWarning(DTT) → DashRangeIndicator dashWarning (자체 셰이더 범위표시)
+        //        프리팹 연결도 바뀜 : Line 3 Region → Prefab/RangeIndicator/DashRangeIndicator 에셋
+        // [변경] 삭제 : warningHeight (바닥에 띄우던 높이. 지형 위에 투영하므로 필요 없음)
+        [Header("범위표시 설정")]
+        [SerializeField] private DashRangeIndicator dashWarning; // Prefab/RangeIndicator/DashRangeIndicator 연결 (프리팹 에셋이면 내 자식으로 생성. 없으면 범위표시 없이 돌진)
 
         // 내부 설정
         private DashState state;         // 지금 상태
@@ -39,6 +41,7 @@ namespace PROJECT3D
         private Vector3   dashStart;     // 돌진 시작 위치 (간 거리 재기용)
         private float     stateTimer;    // 지금 상태에서 남은 시간
         private SummonHit dashHit;       // 이번 돌진에 띄운 범위 공격
+        private float     warningLength; // 새로 추가 : 범위표시 길이 = 준비 시작 때 계산한 실제로 갈 수 있는 거리 (낭떠러지 / 장애물 앞까지)
 
         private float DashDistance => attackRange * 2f; // 돌진 거리 (플레이어를 지나 반대편 같은 거리까지)
         private float MaxDashTime  => DashDistance / Mathf.Max(dashSpeed, 0.01f) * 1.5f; // 돌진 최대 시간 (안전장치)
@@ -48,15 +51,14 @@ namespace PROJECT3D
 
         #region UnityMethod
 
-        // 범위표시 머티리얼을 몹마다 따로 (풀에서 처음 만들어질 때 한 번)
+        // 범위표시를 몹마다 하나씩 (풀에서 처음 만들어질 때 한 번. 머티리얼 복사는 DashRangeIndicator가 한다)
+        // [변경] 삭제 : RegionMaterialUtil.UseOwnMaterials(dashWarning) (머티리얼 복사는 DashRangeIndicator.Awake에서)
         protected override void Awake()
         {
             base.Awake();
             
             if (dashWarning != null && dashWarning.gameObject.scene.IsValid() == false)
                 dashWarning = Instantiate(dashWarning, transform);
-
-            RegionMaterialUtil.UseOwnMaterials(dashWarning);
         }
 
         protected override void OnEnable()
@@ -172,6 +174,7 @@ namespace PROJECT3D
             Vector3 toTarget = target.transform.position - transform.position;
             toTarget.y = 0f;
             dashDirection = toTarget.normalized;
+            warningLength = GetReachableDistance(transform.position, dashDirection, DashDistance); // 새로 추가 : 범위표시 길이. 준비 중엔 제자리라 한 번만
 
             // hasHit 초기화 (범위 공격이 새로 생길 때 맞힌 기록이 비워진다)
             ChangeState(DashState.Ready, readyTime);
@@ -217,32 +220,70 @@ namespace PROJECT3D
         // 범위표시
         private void SetWarningActive(bool active)
         {
-            if (dashWarning == null) return;
-            if (dashWarning.gameObject.activeSelf != active) dashWarning.gameObject.SetActive(active);
+            if (dashWarning != null) dashWarning.SetVisible(active); // [변경] gameObject.SetActive 직접 비교 → SetVisible
         }
 
-        // 내 발밑 바닥에서 돌진 방향으로 선을 긋는다. 진행도 = 준비 시간이 지난 비율
-        // 몸은 천천히 돌아가므로(UpdateRotation), 자식이어도 위치 / 방향은 매 프레임 월드 기준으로 다시 맞춘다
+        // [변경] 위치 / 회전 / 부모 크기 보정 / Angle / Length / Width / FillProgress를 따로 넣던 것 → Show 한 번으로
+        //        길이 : DashDistance → warningLength (실제로 갈 수 있는 거리)
+        //        높이 : 발밑 칸 높이 + warningHeight → 경로 전체의 최저 / 최고 바닥 높이 (경사 / 언덕까지 덮게)
+        // 내 발밑에서 돌진 방향으로, 실제로 갈 수 있는 거리까지 지형 위에 그린다. 진행도 = 준비 시간이 지난 비율
+        //  - 경로(화살촉 끝까지)의 최저 / 최고 바닥 높이를 넘겨서 범위표시 상자가 경사 / 언덕까지 덮게 한다
         private void UpdateWarning()
         {
             if (dashWarning == null) return;
 
-            Vector3 position = transform.position;
-            Tile tile = MapGrid.Instance.Grid.GetTileOrNull(position); // 기존 Grid로 바닥 높이
-            if (tile != null) position.y = tile.GroundHeight + warningHeight;
-            dashWarning.transform.SetPositionAndRotation(position, Quaternion.LookRotation(dashDirection));
-
-            // 범위표시의 월드 크기를 항상 1로 맞추고(부모 크기를 되돌림), 길이 / 폭은 월드 값 그대로 넣는다
-            Transform parent = dashWarning.transform.parent;
-            Vector3 parentScale = parent.lossyScale;
-            dashWarning.transform.localScale = new Vector3(1f / Mathf.Max(parentScale.x, 0.01f),
-                1f / Mathf.Max(parentScale.y, 0.01f),
-                1f / Mathf.Max(parentScale.z, 0.01f));
-            dashWarning.Angle = 0f; // 방향은 위에서 회전으로 맞춤
-            dashWarning.Length = DashDistance;
             float hitRadius = dashHitPrefab != null ? dashHitPrefab.HitRadius : Enemy.HurtRadius; // 범위 공격 프리팹의 반경
-            dashWarning.Width = hitRadius * 2f; // 명중 판정(범위 공격)과 같은 폭
-            dashWarning.FillProgress = (readyTime > 0f) ? 1f - stateTimer / readyTime : 1f;
+            Vector3 start = transform.position;
+            GetPathHeightRange(start, dashDirection, warningLength, out float minY, out float maxY);
+
+            float fill = (readyTime > 0f) ? 1f - stateTimer / readyTime : 1f;
+            dashWarning.Show(start, dashDirection, warningLength, hitRadius * 2f, minY, maxY, fill); // 폭 = 명중 판정(범위 공격)과 같은 폭
+        }
+
+        // 새로 추가 : 시작점에서 방향으로 실제 돌진이 갈 수 있는 거리
+        //  돌진 이동(TryStep → CanMoveTo)과 같은 판정 : 다른 칸으로 넘어갈 때 MapGrid.CanMove(턱 / 낙차 / 코너)가 막으면 거기서 멈춘다
+        private float GetReachableDistance(Vector3 start, Vector3 direction, float maxDistance)
+        {
+            MapGrid map = MapGrid.Instance;
+            if (map == null || map.Grid == null) return maxDistance;
+
+            Tile from = map.Grid.GetTileOrNull(start);
+            if (from == null) return 0f;
+
+            float step = map.Grid.CellSize * 0.25f; // 칸보다 잘게 걸어 보며 칸 경계를 찾는다
+            for (float d = step; d < maxDistance; d += step)
+            {
+                Tile to = map.Grid.GetTileOrNull(start + direction * d);
+                if (to == null) return d - step; // 맵 밖
+                if (to.Coord == from.Coord) continue;
+
+                if (map.CanMove(from, to) == false) return d - step; // 이 칸으로 못 넘어감 → 바로 앞에서 멈춘다
+                from = to;
+            }
+            return maxDistance;
+        }
+
+        // 새로 추가 : 시작점에서 방향으로 length까지 한 칸씩 바닥 높이를 읽어 최저 / 최고 높이를 구한다 (Grid 밖이면 시작점 높이)
+        private void GetPathHeightRange(Vector3 start, Vector3 direction, float length, out float minY, out float maxY)
+        {
+            minY = maxY = start.y;
+            SquareGrid grid = MapGrid.Instance.Grid;
+            float step = Mathf.Max(grid.CellSize, 0.25f);
+            bool found = false;
+
+            for (float d = 0f; d <= length; d += step)
+            {
+                Tile tile = grid.GetTileOrNull(start + direction * d);
+                if (tile == null) continue;
+
+                float height = tile.GroundHeight;
+                if (found == false) { minY = maxY = height; found = true; }
+                else
+                {
+                    if (height < minY) minY = height;
+                    if (height > maxY) maxY = height;
+                }
+            }
         }
 
         #endregion

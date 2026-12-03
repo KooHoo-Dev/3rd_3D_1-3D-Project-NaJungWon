@@ -1144,6 +1144,7 @@ GameObject:
   - component: {fileID: 6268596041137622498}
   - component: {fileID: 8583234467519658693}
   - component: {fileID: 1589413552306792074}
+  - component: {fileID: -1662612045778534336}
   m_Layer: 0
   m_Name: AirNormalEnemy
   m_TagString: Untagged
@@ -1210,8 +1211,10 @@ MonoBehaviour:
   hurtTilt: {x: 70, y: 0, z: 0}
   hurtGizmoColor: {r: 1, g: 0, b: 0, a: 1}
   <HitPivot>k__BackingField: {fileID: 7051532274283518063}
-  resist: 0
   deathParticle: {fileID: 0}
+  weaponChestMarker: {fileID: 0}
+  weaponChestHpMultiplier: 1.5
+  bossStatusDurationRate: 0.5
   Exp: 0
   Gold: 0
 --- !u!114 &8583234467519658693
@@ -1235,8 +1238,9 @@ MonoBehaviour:
   turnSpeed: 10
   yOffset: 0
   heightSpeedRatio: 2
-  bodyTilt: {fileID: 0}
+  bodyTilt: {fileID: 8428920349440185749}
   riseDuration: 1
+  riseDepth: 2
   SpawnRiseDone: 0
   hoverHeight: 5
   abovePlayer: 2
@@ -1263,6 +1267,24 @@ MonoBehaviour:
   drawRangeGizmo: 1
   rangeGizmoColor: {r: 0, g: 1, b: 1, a: 1}
   projectilePrefab: {fileID: 8204589670866474617, guid: 4c46db2a947b4b34a15036758ebd7446, type: 3}
+--- !u!114 &-1662612045778534336
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5367332497665587768}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d8e5ec61c583b040aca2f99f395a5da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.EnemyHitEffect
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashProperty: _EmissionColor
+  flashTextureProperty: _EmissionMap
+  hitModel: {fileID: 0}
+  flinchDistance: 0.15
+  flinchDuration: 0.08
 --- !u!1 &5454283333316052812
 GameObject:
   m_ObjectHideFlags: 0
@@ -1987,6 +2009,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2847803233209988589}
+  - component: {fileID: 8428920349440185749}
   m_Layer: 0
   m_Name: BodyPivot
   m_TagString: Untagged
@@ -2011,6 +2034,20 @@ Transform:
   - {fileID: 2082715796918936288}
   m_Father: {fileID: 7353993903239169034}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8428920349440185749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7552230078188780419}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fad47a0cdb141ea975a18ac9cfedf17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.BodyTilt
+  tiltSpeed: 10
+  maxTiltAngle: 30
 --- !u!1 &7681936185850931132
 GameObject:
   m_ObjectHideFlags: 0

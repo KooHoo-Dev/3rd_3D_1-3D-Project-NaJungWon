@@ -11,6 +11,7 @@ namespace PROJECT3D
     //  - Player.Init에서 모델을 만든 뒤 Init(모델)로 렌더러를 모아 두고, 맞을 때마다 Play
     //  - [변경] 몹도 같이 쓴다 : 몹은 Enemy.Awake가 SetColor(흰색, _EmissionColor)로 바꾼 뒤 Init (몹 머티리얼은 발광이 켜져 있고 검정)
     //           플레이어는 인스펙터 값 그대로 (_Color + 빨강. lilToon은 발광이 꺼져 있다)
+    //  - [변경] 몹은 발광 맵(_EmissionMap)도 깜빡이는 동안 흰색으로 덮는다 (맵이 까만 부분은 색을 바꿔도 안 빛나서)
     public class HitFlash : MonoBehaviour
     {
         [Header("피격 연출 설정")]
@@ -24,6 +25,8 @@ namespace PROJECT3D
         private MaterialPropertyBlock   block;                                 // 색을 덮어쓸 블록 (머티리얼을 복사하지 않게)
         private int                     colorId;                               // colorProperty 해시
         private float                   remainTime;                            // 남은 연출 시간 (0이면 연출 없음)
+        private string                  textureProperty;                       // 새로 추가 : 깜빡이는 동안 흰 텍스처로 덮을 속성 (비우면 안 덮음)
+        private int                     textureId = -1;                        // 새로 추가 : textureProperty 해시 (-1이면 안 덮음)
 
         #region UnityMethod
 
@@ -53,10 +56,13 @@ namespace PROJECT3D
         #region 외부 설정
 
         // 새로 추가 : 색 / 속성을 코드에서 정한다 (Init 전에 부른다. 몹 프리팹마다 인스펙터를 고치지 않게)
-        public void SetColor(Color color, string property)
+        // [변경] texture : 발광처럼 "텍스처 × 색"인 속성이면 텍스처 속성 이름을 넣는다 (예 : _EmissionMap)
+        //        → 깜빡이는 동안 그 텍스처를 흰색으로 덮고, 색은 검정 → hitColor로 섞는다 (발광 맵이 까맣거나 원래 발광이 밝아도 온몸이 같은 세기로 빛남)
+        public void SetColor(Color color, string property, string texture = null)
         {
             hitColor = color;
             colorProperty = property;
+            textureProperty = texture; // 새로 추가
         }
 
         // 모델 아래의 렌더러와 원래 색을 모아 둔다 (모델을 만든 뒤 한 번)
@@ -64,6 +70,7 @@ namespace PROJECT3D
         {
             block = new MaterialPropertyBlock();
             colorId = Shader.PropertyToID(colorProperty);
+            textureId = string.IsNullOrEmpty(textureProperty) ? -1 : Shader.PropertyToID(textureProperty); // 새로 추가
             renderers.Clear();
             originalColors.Clear();
 
@@ -79,6 +86,7 @@ namespace PROJECT3D
                 {
                     bool hasColor = materials[j] != null && materials[j].HasProperty(colorId);
                     colors[j] = hasColor ? materials[j].GetColor(colorId) : Color.white;
+                    if (textureId != -1) colors[j] = Color.black; // [변경] 텍스처를 흰색으로 덮으면 원래 색이 온몸에 퍼지므로 검정에서 시작
                 }
 
                 renderers.Add(found[i]);
@@ -111,6 +119,7 @@ namespace PROJECT3D
                 {
                     renderers[i].GetPropertyBlock(block, j);
                     block.SetColor(colorId, Color.Lerp(colors[j], hitColor, amount));
+                    if (textureId != -1) block.SetTexture(textureId, Texture2D.whiteTexture); // 새로 추가 : 발광 맵을 흰색으로 (끝나면 ClearColor가 블록째 떼서 원래 맵으로)
                     renderers[i].SetPropertyBlock(block, j);
                 }
             }

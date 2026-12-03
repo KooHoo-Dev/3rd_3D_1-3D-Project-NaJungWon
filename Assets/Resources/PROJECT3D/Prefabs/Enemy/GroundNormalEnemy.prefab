@@ -106,6 +106,7 @@ GameObject:
   - component: {fileID: 7028630930743054453}
   - component: {fileID: 4050971345664502374}
   - component: {fileID: 7031315615135720691}
+  - component: {fileID: -3245132047640168770}
   m_Layer: 0
   m_Name: GroundNormalEnemy
   m_TagString: Untagged
@@ -172,8 +173,10 @@ MonoBehaviour:
   hurtTilt: {x: 80, y: 0, z: 0}
   hurtGizmoColor: {r: 1, g: 0, b: 0, a: 1}
   <HitPivot>k__BackingField: {fileID: 5816506556931543767}
-  resist: 0
   deathParticle: {fileID: 0}
+  weaponChestMarker: {fileID: 0}
+  weaponChestHpMultiplier: 1.5
+  bossStatusDurationRate: 0.5
   Exp: 0
   Gold: 0
 --- !u!114 &7031315615135720691
@@ -199,7 +202,26 @@ MonoBehaviour:
   heightSpeedRatio: 4
   bodyTilt: {fileID: 4846494174191842670}
   riseDuration: 1
+  riseDepth: 2
   SpawnRiseDone: 0
+--- !u!114 &-3245132047640168770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1029778490851112461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d8e5ec61c583b040aca2f99f395a5da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.EnemyHitEffect
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashProperty: _EmissionColor
+  flashTextureProperty: _EmissionMap
+  hitModel: {fileID: 0}
+  flinchDistance: 0.15
+  flinchDuration: 0.08
 --- !u!1 &1192494599384466289
 GameObject:
   m_ObjectHideFlags: 0

@@ -1131,6 +1131,7 @@ GameObject:
   - component: {fileID: 1288579144686563709}
   - component: {fileID: 341557548158900577}
   - component: {fileID: 6980606131455362638}
+  - component: {fileID: 6065096569979104813}
   m_Layer: 0
   m_Name: GroundDashEnemy
   m_TagString: Untagged
@@ -1197,8 +1198,10 @@ MonoBehaviour:
   hurtTilt: {x: 80, y: 0, z: 0}
   hurtGizmoColor: {r: 1, g: 0, b: 0, a: 1}
   <HitPivot>k__BackingField: {fileID: 4737384568286913213}
-  resist: 0
   deathParticle: {fileID: 0}
+  weaponChestMarker: {fileID: 0}
+  weaponChestHpMultiplier: 1.5
+  bossStatusDurationRate: 0.5
   Exp: 0
   Gold: 0
 --- !u!114 &6980606131455362638
@@ -1224,6 +1227,7 @@ MonoBehaviour:
   heightSpeedRatio: 4
   bodyTilt: {fileID: 42552824839839659}
   riseDuration: 1
+  riseDepth: 2
   SpawnRiseDone: 0
   dashCooldown: 5
   readyTime: 1
@@ -1232,6 +1236,24 @@ MonoBehaviour:
   dashHitPrefab: {fileID: 5100000000000000003, guid: 9bd973ba6b054ed3b6ecf273f04bc038, type: 3}
   damageMultiplier: 2
   dashWarning: {fileID: 7200000000000000005, guid: b5c37d08c27a4053aa9fe98fad4267ef, type: 3}
+--- !u!114 &6065096569979104813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4860764390846078058}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d8e5ec61c583b040aca2f99f395a5da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.EnemyHitEffect
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashProperty: _EmissionColor
+  flashTextureProperty: _EmissionMap
+  hitModel: {fileID: 0}
+  flinchDistance: 0.15
+  flinchDuration: 0.08
 --- !u!1 &5088920701835045783
 GameObject:
   m_ObjectHideFlags: 0

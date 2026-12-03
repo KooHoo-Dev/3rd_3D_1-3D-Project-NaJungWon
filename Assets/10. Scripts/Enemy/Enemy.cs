@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using DG.Tweening; // 새로 추가 : 피격 움찔
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -27,15 +26,7 @@ namespace PROJECT3D
         [Header("연출")]
         [SerializeField] private ParticleEffect deathParticle; // 몹 공통 사망 연출 (없으면 생략)
 
-        // 새로 추가 : 피격 연출 (흰색 깜빡임 + 모델만 움찔. 판정 위치는 그대로)
-        [Header("피격 연출 설정")]
-        [SerializeField] private Transform hitModel;                     // 움찔할 모델 (비우면 Animator가 붙은 자식. 몹 본체(루트)면 움찔 안 함)
-        [SerializeField] private Color flashColor = Color.white;         // 깜빡임 색
-        [SerializeField] private string flashProperty = "_EmissionColor"; // 깜빡일 속성 (몹 머티리얼은 발광이 켜져 있고 검정)
-        [SerializeField] private float flinchDistance = 0.15f;          // 뒤로 밀리는 거리
-        [SerializeField] private float flinchDuration = 0.08f;          // 밀렸다 돌아오는 전체 시간
-        private HitFlash hitFlash;
-        private Vector3 hitModelOrigin; // 모델의 원래 localPosition
+        private EnemyHitEffect hitEffect; // [변경] 피격 연출 (흰색 깜빡임 + 모델 움찔) → EnemyHitEffect로 분리
 
         [Header("무기상자 (중간보스만) 설정")]
         [SerializeField] private GameObject weaponChestMarker;        // 왕관 / 오라 등 표시
@@ -66,7 +57,9 @@ namespace PROJECT3D
         {
             Controller = GetComponent<EnemyControllerBase>();
             deathEffects = GetComponents<EnemyDeath>(); // 여러 개면 전부 가져옴
-            SetupHitEffect(); // 새로 추가
+            // [변경] 피격 연출 : 프리팹에 없으면 붙인다 (몹 프리팹마다 따로 붙이지 않게)
+            hitEffect = GetComponent<EnemyHitEffect>();
+            if (hitEffect == null) hitEffect = gameObject.AddComponent<EnemyHitEffect>();
         }
 
         #endregion
@@ -96,12 +89,7 @@ namespace PROJECT3D
             bool isBossGrade = def.EnemyGrade == EnemyGrade.MiniBoss || def.EnemyGrade == EnemyGrade.Boss;
             Status.DurationRate = isBossGrade ? bossStatusDurationRate : 1f;
 
-            // 새로 추가 : 움찔 중에 풀로 돌아갔어도 모델은 제자리
-            if (hitModel != null)
-            {
-                hitModel.DOKill();
-                hitModel.localPosition = hitModelOrigin;
-            }
+            hitEffect.ResetPose(); // [변경] 움찔 중에 풀로 돌아갔어도 모델은 제자리
         }
 
         // 무기상자를 가진 개체로 지정 (Init 다음에 불러야 체력 배율이 덮어써지지 않는다)
@@ -133,49 +121,10 @@ namespace PROJECT3D
             //Debug.Log($"[Enemy]: {combatEvent.Receiver.GameObject.name}가 {combatEvent.Sender.GameObject.name}에게 {combatEvent.Damage}를 입음!");
             int damage = CalculateFinalDamage(combatEvent.Damage); // 받는 쪽 보정 // [변경] 방어력 공식 (CombatEntity)
             combatEvent.FinalDamage = damage; // 새로 추가 : 데미지 숫자가 실제 피해를 보여 주게
-            if (hitFlash != null) hitFlash.Play(); // 새로 추가 : 흰색 깜빡임
-            if (Stat.ApplyDamage(damage)) Die(combatEvent.Sender as Player);
-            else PlayFlinch(combatEvent.HitPosition); // 새로 추가 : 살아 있을 때만 움찔 (사망 모션과 겹치지 않게)
+            bool isDead = Stat.ApplyDamage(damage); // [변경]
+            hitEffect.Play(combatEvent.HitPosition, isDead == false); // [변경] 깜빡임은 항상, 움찔은 살아 있을 때만
+            if (isDead) Die(combatEvent.Sender as Player); // [변경]
         }
-
-        // ===== 새로 추가 : 피격 연출 =====
-
-        // 깜빡임 준비 + 움찔할 모델 찾기 (Awake 한 번)
-        private void SetupHitEffect()
-        {
-            if (hitModel == null)
-            {
-                Animator animator = GetComponentInChildren<Animator>();
-                if (animator != null) hitModel = animator.transform;
-            }
-            if (hitModel == transform) hitModel = null; // 본체를 움직이면 판정 위치가 바뀐다 → 움찔 안 함
-            if (hitModel != null) hitModelOrigin = hitModel.localPosition;
-
-            // 깜빡임 : 프리팹에 없으면 붙인다 (몹 프리팹마다 따로 설정하지 않게)
-            hitFlash = GetComponent<HitFlash>();
-            if (hitFlash == null) hitFlash = gameObject.AddComponent<HitFlash>();
-            hitFlash.SetColor(flashColor, flashProperty);
-            hitFlash.Init(hitModel != null ? hitModel.gameObject : gameObject);
-        }
-
-        // 맞은 쪽 반대로 모델만 짧게 밀렸다가 돌아온다 (본체 위치 · 피격 판정은 그대로)
-        private void PlayFlinch(Vector3 hitPosition)
-        {
-            if (hitModel == null || flinchDistance <= 0f || flinchDuration <= 0f) return;
-
-            Vector3 away = transform.position - hitPosition;
-            away.y = 0f;
-            if (away.sqrMagnitude < 0.0001f) away = -transform.forward; // 정중앙에 맞으면 뒤로
-            Vector3 localAway = hitModel.parent != null ? hitModel.parent.InverseTransformDirection(away.normalized) : away.normalized;
-
-            hitModel.DOKill();
-            hitModel.localPosition = hitModelOrigin; // 연달아 맞아도 원래 자리 기준
-            hitModel.DOLocalMove(hitModelOrigin + localAway * flinchDistance, flinchDuration * 0.5f)
-                .SetEase(Ease.OutQuad)
-                .SetLoops(2, LoopType.Yoyo); // 갔다가 그대로 돌아온다
-        }
-
-        // ===== 새로 추가 끝 =====
 
         public override void TakeHeal(HealEvent healEvent)
         {

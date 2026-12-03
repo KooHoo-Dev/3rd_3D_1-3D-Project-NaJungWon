@@ -32,6 +32,7 @@ namespace PROJECT3D
 
         [Header("연출 설정")]
         [SerializeField] private float riseDuration = 1f; // 바닥 -> 자기 높이 상승 시간
+        [SerializeField] private float riseDepth = 2f;    // 새로 추가 : 목표 높이보다 몇 m 아래에서 올라오기 시작할지 (월드 m. 몸 전체가 땅에 묻히게)
 
         // 외부 공개
         public    bool     SpawnRiseDone = false;             // 출현 연출 종료 여부
@@ -79,6 +80,13 @@ namespace PROJECT3D
             transform.DOKill();
 
             float targetY = GetSpawnTargetY(); // 지상 = 바닥 + yOffset, 공중 = 바닥 + hoverHeight
+
+            // 새로 추가 : 땅속에서 시작 (스폰 위치 = 바닥 높이라, 지상몹은 그대로면 올라올 거리가 0 → 허공에서 생기는 것처럼 보였다)
+            //  공중몹은 이미 목표보다 훨씬 아래(바닥)에서 시작하므로 더 낮은 쪽을 고른다
+            Vector3 startPosition = transform.position;
+            startPosition.y = Mathf.Min(startPosition.y, targetY - riseDepth);
+            transform.position = startPosition;
+
             transform.DOMoveY(targetY, riseDuration)
                 .SetEase(Ease.OutCubic)
                 .OnComplete(FinishSpawnRise); // 끝나야 명부 등록 + 추격 시작

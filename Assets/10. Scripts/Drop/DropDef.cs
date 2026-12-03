@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// ===== 새로 추가 : 파일 전체 (몹 드랍 표 한 줄) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     public class DropDto
@@ -30,4 +28,3 @@ namespace PROJECT3D
         public bool IsFor(int enemyID) => EnemyID < 0 || EnemyID == enemyID;
     }
 }
-// ===== 새로 추가 끝 =====

@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 
-// ===== 새로 추가 : 파일 전체 (상호작용 대상 목록) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 지금 맵에 있는 상호작용 대상 목록 (EnemyRegistry / PlayerRegistry와 같은 방식)
@@ -28,4 +26,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

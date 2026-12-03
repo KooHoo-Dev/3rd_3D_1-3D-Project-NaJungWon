@@ -1,12 +1,11 @@
 ﻿using UnityEngine;
-// [변경] 삭제 : using DTT.AreaOfEffectRegions (DTT 범위표시를 안 쓴다 → DashRangeIndicator)
 
 namespace PROJECT3D
 {
     // 일정 시간마다 돌진하는 지상 몹
     //  추격 → (쿨타임이 차고 attackRange 안이면) 준비(멈춤 + 범위표시) → 돌진(방향 고정, 빠르게) → 휴식(멈춤) → 추격 ...
     //      범위 프리팹 설정 : followOwner 켬, hitOncePerTarget 켬(한 번만 맞힘), 반경 = 몸 반경 + 명중 여유
-    //  준비 동안 돌진할 길을 범위표시(DashRangeIndicator)로 지형 위에 먼저 긋고, 진행도가 1이 되면 그 선 위를 그대로 돌진 // [변경] DTT Line Region → DashRangeIndicator
+    //  준비 동안 돌진할 길을 범위표시(DashRangeIndicator)로 지형 위에 먼저 긋고, 진행도가 1이 되면 그 선 위를 그대로 돌진
     //      - 돌진 거리 = attackRange × 2 (플레이어를 지나 반대편 같은 거리까지)
     //      - 범위표시 길이 = 실제로 갈 수 있는 거리 (낭떠러지 / 장애물 앞까지. 화살촉 끝 = 멈추는 지점), 폭 = 명중 판정과 같은 폭 // [변경] 돌진 거리 → 실제로 갈 수 있는 거리
     public class Dash : GroundNormal
@@ -28,12 +27,9 @@ namespace PROJECT3D
         [Header("돌진 데미지 설정")]
         [SerializeField] private HitUnit dashHitPrefab;         // 돌진하는 동안 몸을 따라가는 범위 공격
         [SerializeField] private float   damageMultiplier = 2f; // 표의 Damage에 곱할 배율 (BS: 돌진 중 2배)
-
-        // [변경] LineRegion dashWarning(DTT) → DashRangeIndicator dashWarning (자체 셰이더 범위표시)
-        //        프리팹 연결도 바뀜 : Line 3 Region → Prefab/RangeIndicator/DashRangeIndicator 에셋
-        // [변경] 삭제 : warningHeight (바닥에 띄우던 높이. 지형 위에 투영하므로 필요 없음)
+        
         [Header("범위표시 설정")]
-        [SerializeField] private DashRangeIndicator dashWarning; // Prefab/RangeIndicator/DashRangeIndicator 연결 (프리팹 에셋이면 내 자식으로 생성. 없으면 범위표시 없이 돌진)
+        [SerializeField] private DashRangeIndicator dashWarning; //범위 표시 프리팹
 
         // 내부 설정
         private DashState state;         // 지금 상태
@@ -52,7 +48,6 @@ namespace PROJECT3D
         #region UnityMethod
 
         // 범위표시를 몹마다 하나씩 (풀에서 처음 만들어질 때 한 번. 머티리얼 복사는 DashRangeIndicator가 한다)
-        // [변경] 삭제 : RegionMaterialUtil.UseOwnMaterials(dashWarning) (머티리얼 복사는 DashRangeIndicator.Awake에서)
         protected override void Awake()
         {
             base.Awake();
@@ -174,7 +169,7 @@ namespace PROJECT3D
             Vector3 toTarget = target.transform.position - transform.position;
             toTarget.y = 0f;
             dashDirection = toTarget.normalized;
-            warningLength = GetReachableDistance(transform.position, dashDirection, DashDistance); // 새로 추가 : 범위표시 길이. 준비 중엔 제자리라 한 번만
+            warningLength = GetReachableDistance(transform.position, dashDirection, DashDistance); // 범위표시 길이. 준비 중엔 제자리라 한 번만
 
             // hasHit 초기화 (범위 공격이 새로 생길 때 맞힌 기록이 비워진다)
             ChangeState(DashState.Ready, readyTime);
@@ -223,7 +218,7 @@ namespace PROJECT3D
             if (dashWarning != null) dashWarning.SetVisible(active); // [변경] gameObject.SetActive 직접 비교 → SetVisible
         }
 
-        // [변경] 위치 / 회전 / 부모 크기 보정 / Angle / Length / Width / FillProgress를 따로 넣던 것 → Show 한 번으로
+        // 위치 / 회전 / 부모 크기 보정 / Angle / Length / Width / FillProgress를 따로 넣던 것 → Show 한 번으로
         //        길이 : DashDistance → warningLength (실제로 갈 수 있는 거리)
         //        높이 : 발밑 칸 높이 + warningHeight → 경로 전체의 최저 / 최고 바닥 높이 (경사 / 언덕까지 덮게)
         // 내 발밑에서 돌진 방향으로, 실제로 갈 수 있는 거리까지 지형 위에 그린다. 진행도 = 준비 시간이 지난 비율
@@ -240,7 +235,7 @@ namespace PROJECT3D
             dashWarning.Show(start, dashDirection, warningLength, hitRadius * 2f, minY, maxY, fill); // 폭 = 명중 판정(범위 공격)과 같은 폭
         }
 
-        // 새로 추가 : 시작점에서 방향으로 실제 돌진이 갈 수 있는 거리
+        //  시작점에서 방향으로 실제 돌진이 갈 수 있는 거리
         //  돌진 이동(TryStep → CanMoveTo)과 같은 판정 : 다른 칸으로 넘어갈 때 MapGrid.CanMove(턱 / 낙차 / 코너)가 막으면 거기서 멈춘다
         private float GetReachableDistance(Vector3 start, Vector3 direction, float maxDistance)
         {
@@ -263,7 +258,7 @@ namespace PROJECT3D
             return maxDistance;
         }
 
-        // 새로 추가 : 시작점에서 방향으로 length까지 한 칸씩 바닥 높이를 읽어 최저 / 최고 높이를 구한다 (Grid 밖이면 시작점 높이)
+        // 시작점에서 방향으로 length까지 한 칸씩 바닥 높이를 읽어 최저 / 최고 높이를 구한다 (Grid 밖이면 시작점 높이)
         private void GetPathHeightRange(Vector3 start, Vector3 direction, float length, out float minY, out float maxY)
         {
             minY = maxY = start.y;

@@ -23,6 +23,7 @@ namespace PROJECT3D
         public string PrefabKey; //무기증강만 사용
         public string SpriteKey;
         public AugmentType Type; //증강타입
+        public WeaponTraitType WeaponTrait; //무기증강 : 무기특성. None이면 무기특성 없음
         public int OwnerUnitID; //전용 캐릭터 ID. -1이면 공용
         public StatType NeedArousal; //무기증강 : 진화에 필요한 능력치증강 스탯. None이면 진화 없음
         public StatType MainStat; //능력치증강 : 올려줄 스탯
@@ -40,6 +41,7 @@ namespace PROJECT3D
         public WeaponAugment Prefab; //무기증강만 사용
         public Sprite Sprite;
         public AugmentType Type;
+        public WeaponTraitType WeaponTrait;
         public int OwnerUnitID;
         public StatType MainStat;
         public StatType NeedArousal;

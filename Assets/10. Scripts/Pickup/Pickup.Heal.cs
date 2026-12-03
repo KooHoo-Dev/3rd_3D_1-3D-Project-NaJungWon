@@ -1,5 +1,3 @@
-// ===== 새로 추가 : 파일 전체 (회복구) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 회복구 : 먹은 플레이어가 최대 체력의 Value% 회복 (Value는 drops.tsv)
@@ -18,4 +16,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

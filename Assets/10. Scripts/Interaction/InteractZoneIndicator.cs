@@ -1,8 +1,5 @@
 using UnityEngine;
-// [변경] 삭제 : using DTT.AreaOfEffectRegions (DTT 범위표시를 안 쓴다 → ArtilleryRangeIndicator)
 
-// ===== 새로 추가 : 파일 전체 (Zone 방식 바닥 범위 표시) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // Zone 방식 대상의 바닥 범위 표시
@@ -12,15 +9,12 @@ namespace PROJECT3D
     //  - Hold 방식이면 항상 꺼져 있다 (Hold 게이지는 화면 UI)
     public class InteractZoneIndicator : MonoBehaviour
     {
-        // [변경] CircleRegion region(DTT 자식) → ArtilleryRangeIndicator region (프리팹 에셋이면 내 자식으로 생성)
-        // [변경] 삭제 : heightOffset (지형 위에 그려지므로 띄울 필요 없음)
         [SerializeField] private ArtilleryRangeIndicator region;
 
         private IInteractable target;
 
         #region UnityMethod
 
-        // [변경] RegionMaterialUtil.UseOwnMaterials(region) → 프리팹 에셋이면 자식으로 생성 (머티리얼 복사는 ArtilleryRangeIndicator가 한다)
         private void Awake()
         {
             target = GetComponent<IInteractable>();
@@ -36,14 +30,13 @@ namespace PROJECT3D
             if (region == null || target == null) return;
 
             bool show = target.InteractMode == InteractMode.Zone && target.CanInteract;
-            region.SetVisible(show); // [변경] gameObject.SetActive 직접 비교 → SetVisible
+            region.SetVisible(show); // gameObject.SetActive 직접 비교 → SetVisible
             if (show == false) return;
 
-            // [변경] 부모 크기 보정 / 위치 / Radius / FillProgress를 따로 넣던 것 → Show 한 번으로 (크기 보정은 ArtilleryRangeIndicator가 한다)
+            // 부모 크기 보정 / 위치 / Radius / FillProgress를 따로 넣던 것 → Show 한 번으로 (크기 보정은 ArtilleryRangeIndicator가 한다)
             region.Show(target.Position, target.InteractRange, Mathf.Clamp01(target.Progress));
         }
 
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

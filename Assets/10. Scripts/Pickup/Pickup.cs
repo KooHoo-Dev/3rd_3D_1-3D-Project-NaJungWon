@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// ===== 새로 추가 : 파일 전체 (ExpOrb의 공통 로직을 부모로 올림) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 자동 흡수 아이템 종류 (자석이 골라서 끌어당길 때 사용)
@@ -17,7 +15,6 @@ namespace PROJECT3D
     //  1. 바닥까지 떨어진 뒤 가만히 있다가, 플레이어 획득 반경 안에 들어오면 그 플레이어를 따라간다
     //  2. 점점 빨라지면서 따라가고, 충분히 가까워지면(sqrMagnitude) OnCollect(효과) 후 풀로 돌아간다
     //  3. 자석(구조물 / 자석구)은 AttractAll로 켜져 있는 같은 종류를 한 번에 끌어당긴다
-    //  - [변경] 아래 내용은 ExpOrb에 있던 그대로 (경험치를 주던 부분만 OnCollect로 분리)
     public abstract class Pickup : MonoBehaviour, IObjectPoolItem
     {
         // 지금 켜져 있는 아이템 목록 (자석용)
@@ -32,9 +29,9 @@ namespace PROJECT3D
         public string Key { get; set; }
         public GameObject GameObject => gameObject;
 
-        public abstract PickupType Type { get; } // 새로 추가 : 자식이 정한다
+        public abstract PickupType Type { get; }
 
-        protected float Value { get; private set; } // [변경] exp → Value (경험치량 / 회복 % 등 자식마다 뜻이 다름)
+        protected float Value { get; private set; }
         private Player target; // 따라가는 플레이어 (null = 바닥에 가만히 있음)
         private float speed;
         private float landY;   // 떨어져서 멈출 높이
@@ -93,7 +90,7 @@ namespace PROJECT3D
             if (target == null) target = player;
         }
 
-        // [변경] 자석에서 호출 : 켜져 있는 type 종류 아이템 전부 끌어당기기 (ExpOrb.AttractAll → 종류 지정)
+        // 자석에서 호출 : 켜져 있는 type 종류 아이템 전부 끌어당기기 (ExpOrb.AttractAll → 종류 지정)
         public static void AttractAll(Player player, PickupType type)
         {
             for (int i = 0; i < activePickups.Count; i++)
@@ -125,7 +122,7 @@ namespace PROJECT3D
 
         #region 내부 설정
 
-        // 새로 추가 : 획득 효과. 자식이 반드시 재정의
+        // 획득 효과. 자식이 반드시 재정의
         protected abstract void OnCollect(Player player);
 
         // landY까지 일정 속도로 떨어지기 (이미 바닥이면 그대로)
@@ -161,7 +158,7 @@ namespace PROJECT3D
 
             if ((goal - transform.position).sqrMagnitude <= CollectDistance)
             {
-                OnCollect(target); // [변경] ExpManager.AddExp → OnCollect (자식마다 효과)
+                OnCollect(target); // (자식마다 효과)
                 ReturnToPool();
             }
         }
@@ -169,4 +166,3 @@ namespace PROJECT3D
         #endregion
     }
 }
-// ===== 새로 추가 끝 =====

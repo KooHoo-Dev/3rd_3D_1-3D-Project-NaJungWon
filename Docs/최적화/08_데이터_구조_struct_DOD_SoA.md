@@ -79,6 +79,18 @@ public readonly struct CombatEvent
 - [ ] 순회 중 사망 → `ReturnToPool` → 해제가 일어나므로 **뒤에서부터 순회**하거나 해제를 루프 끝까지 미룬다.
 - [ ] 출현 연출 중(`SpawnRiseDone == false`)인 몹은 지금처럼 `Tick` 안에서 바로 return (등록 시점은 바꾸지 않는다).
 
+### P2 — 몹 피격 연출 비용 (중앙 루프와 함께, 1~2h)
+26.12.03에 몹 피격 연출을 넣었다. 몹 수백 마리 기준으로 아래를 측정하고, 무거우면 중앙 루프에 합친다.
+
+- 현재 구조
+  - **흰색 깜빡임:** `HitFlash`(MonoBehaviour)를 몹마다 하나씩 붙인다(`Enemy.Awake`에서 자동 추가). 깜빡이지 않을 때도 `Update`가 불리고 바로 return한다.
+  - **움찔:** 맞을 때마다 모델 자식에 DoTween `DOLocalMove` Yoyo 트윈을 하나 만든다.
+  - **색 바꾸기:** `MaterialPropertyBlock`으로 `_EmissionColor`만 바꾼다. 깜빡이는 동안만 SRP Batcher 묶음에서 빠지고, 끝나면 `SetPropertyBlock(null)`로 블록을 떼어 원래대로 돌아간다.
+- [ ] **측정:** 07의 벤치마크로 측정한다. Profiler에서 `HitFlash.Update` 호출 수와 시간, DoTween 활성 트윈 수, 프레임당 SetPass/Batches 증가량(깜빡이는 몹 수만큼)을 본다.
+- [ ] **깜빡임을 중앙 관리로:** `HitFlash.Update`를 없애고 관리자 하나가 "깜빡이는 중인 몹" 목록만 `for`로 돈다. 깜빡이지 않는 몹은 비용이 0이 된다. 목록 제거는 swap-back으로 한다.
+- [ ] **움찔을 트윈 없이:** 남은 시간 하나만 두고, 같은 관리자에서 `localPosition = 원래 자리 + 방향 × 곡선(남은 시간)`으로 처리한다. 트윈 생성 비용과 `DOKill` 비용이 없어진다.
+- [ ] **(선택) 동시 연출 수 제한:** 한 프레임에 맞는 몹이 많으면 깜빡임만 하고 움찔은 화면 가까운 N마리만 한다.
+
 ### P2 — 리스트 제거를 O(1)로 (1h)
 - [ ] `Pickup.activePickups.Remove(this)` → 슬롯 인덱스 + swap-back. 구슬이 수백 개일 때 반납할 때마다 리스트 전체를 훑는다.
 - [ ] `EnemyRegistry`의 칸 리스트 `Remove`도 같은 방식 (아래 P3 격자 재구성을 하면 필요 없어짐).

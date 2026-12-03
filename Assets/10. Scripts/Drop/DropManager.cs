@@ -9,8 +9,9 @@ namespace PROJECT3D
     // 몹이 죽으면(Enemy.OnAnyDied) 그 자리에 드랍 아이템을 풀에서 꺼내 놓는다
     // 인게임 씬에 하나 두고 경험치구 프리팹을 넣는다
     //  1. 경험치구 : 항상. 일정 확률(ExpManager.BigOrbChance)로 경험치가 많은 큰 구슬
-    //  2. 새로 추가 : drops.tsv의 줄마다 확률로 (회복구 / 자석구 / 중간보스 상자 ...)
+    //  2. 새로 추가 : drops.tsv의 줄마다 확률로 (회복구 / 자석구)
     //  3. 새로 추가 : 구조물 이벤트 등 몹 밖에서도 SpawnPickup / SpawnChest로 같은 방식으로 생성
+    //  4. 새로 추가 : 등급별 상자 (엘리트 / 중간보스. 무기상자는 Enemy.HasWeaponChest 개체만)
     // 공중몹이 죽으면 공중에서 생겨서 그 칸의 바닥까지 떨어진다 (상자는 바로 바닥에)
     public class DropManager : MonoBehaviour
     {
@@ -19,6 +20,12 @@ namespace PROJECT3D
         [SerializeField] private float bigOrbMultiplier = 5f; // 큰 구슬 경험치 배수
         [SerializeField] private float spawnHeight = 0.5f;    // 떨어진 뒤 바닥에서 띄울 높이
         [SerializeField] private float scatterRadius = 0.8f;  // 새로 추가 : 표 드랍은 경험치구와 겹치지 않게 이 반경 안에 흩뿌린다
+
+        // ===== 새로 추가 : 등급별 상자 =====
+        [Header("상자 (엘리트 / 중간보스)")]
+        [SerializeField] private Chest augmentChest;     // 엘리트 / 중간보스 기본 상자
+        [SerializeField] private Chest weaponChest;      // 무기상자를 가진 중간보스 (Enemy.HasWeaponChest, waves.tsv의 WeaponChest 줄에서 한 마리)
+        // ===== 새로 추가 끝 =====
 
         public static DropManager Instance { get; private set; } // 새로 추가 : 구조물 이벤트 등에서 생성 요청용
 
@@ -90,7 +97,28 @@ namespace PROJECT3D
         {
             DropExp(enemy);       // [변경] 기존 내용을 함수로 분리
             DropFromTable(enemy); // 새로 추가
+            DropChest(enemy);     // 새로 추가 : 등급별 상자
         }
+
+        // ===== 새로 추가 : 등급별 상자 =====
+        // 일반 : 없음 / 엘리트 : 증강상자 / 중간보스 : 증강상자 (무기상자 개체면 무기상자) / 보스 : 없음 (잡으면 끝)
+        private void DropChest(Enemy enemy)
+        {
+            if (enemy.Def == null) return;
+
+            switch (enemy.Def.EnemyGrade)
+            {
+                case EnemyGrade.Elite:
+                    SpawnChest(augmentChest, enemy.transform.position);
+                    break;
+
+                case EnemyGrade.MiniBoss:
+                    // 무기상자를 줄지는 소환할 때 정해진다 (waves.tsv의 WeaponChest 줄 → 무리 중 한 마리)
+                    SpawnChest(enemy.HasWeaponChest ? weaponChest : augmentChest, enemy.transform.position);
+                    break;
+            }
+        }
+        // ===== 새로 추가 끝 =====
 
         // [변경] 기존 HandleEnemyDied 내용 그대로 (경험치구)
         private void DropExp(Enemy enemy)

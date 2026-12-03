@@ -33,6 +33,7 @@ namespace PROJECT3D
                     SpawnTimer = dto.SpawnTimer,
                     EnemyDef = enemyDef,
                     Count = dto.Count,
+                    WeaponChest = dto.WeaponChest == 1, // 새로 추가
                 };
             }
         }

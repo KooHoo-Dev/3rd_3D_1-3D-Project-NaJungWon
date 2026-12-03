@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections.Generic; // 새로 추가 (임시)
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PROJECT3D
@@ -29,7 +29,7 @@ namespace PROJECT3D
 
         // 내부 설정
         private int pendingLevelUp; // 아직 선택창을 열지 못한 레벨업 수
-        private readonly Queue<ChestType> pendingChests = new Queue<ChestType>(); // 새로 추가 (임시 : 검수 / 수정 전) : 아직 열지 못한 상자
+        private readonly Queue<ChestType> pendingChests = new Queue<ChestType>(); // 새로 추가 : 아직 열지 못한 상자
 
         #region UnityMethod
 
@@ -42,7 +42,7 @@ namespace PROJECT3D
         private void Update()
         {
             // 선택창이 닫혀 있을 때만 남은 레벨업을 하나씩 연다
-            // [변경] (임시 : 검수 / 수정 전) 레벨업이 먼저, 레벨업이 다 끝나면 상자를 하나씩 연다
+            // 레벨업이 먼저, 레벨업이 다 끝나면 상자를 하나씩 연다
             if (pendingLevelUp <= 0 && pendingChests.Count == 0) return;
             if (selectPanel.IsOpen) return; // activeSelf → IsOpen (씬에 켜진 채 저장돼 있으면 영영 안 열리던 버그)
 
@@ -53,7 +53,7 @@ namespace PROJECT3D
                 return;
             }
 
-            selectPanel.OpenChest(pendingChests.Dequeue()); // 새로 추가 (임시)
+            selectPanel.OpenChest(pendingChests.Dequeue()); // 새로 추가
         }
 
         private void OnDestroy()
@@ -71,15 +71,13 @@ namespace PROJECT3D
             float chance = startBigOrbChance + bigOrbChancePerMinute * minutes;
             return Mathf.Min(chance, maxBigOrbChance);
         }
-
-        // ===== 새로 추가 (임시 : 검수 / 수정 전) : 상자 선택창 요청 =====
+        
         // 상자(Chest)를 열면 호출. 선택창이 열려 있으면 닫힌 뒤 차례대로 연다 (레벨업 대기열과 같은 방식)
         // 멀티 기반 작업 때 "선택 일시정지 관리(판정 담당)"로 옮길 것
         public void RequestChest(ChestType type)
         {
             pendingChests.Enqueue(type);
         }
-        // ===== 새로 추가 끝 =====
 
         // 경험치 구슬을 먹은 플레이어가 호출 (아직 멀티 계산 안함)
         public void AddExp(float amount, Player collector)

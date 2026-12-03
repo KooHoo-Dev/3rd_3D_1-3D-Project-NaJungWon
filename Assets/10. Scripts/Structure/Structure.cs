@@ -8,20 +8,19 @@ namespace PROJECT3D
     //  - 나타날 때 : 바닥 아래에서 위로 올라온다 (몹 출현 연출처럼 DoTween)
     //  - [변경] 다 올라오면 상호작용 가능 → InteractionSystem이 게이지(Hold / Zone)가 다 차면 Activate
     //  - Activate : 효과(자식이 재정의) → 다시 바닥 아래로 내려가며 풀로 돌아간다
-    // [변경] IInteractable 추가 (임시 : 검수 / 수정 전)
+    // [변경] IInteractable 추가
     public abstract class Structure : MonoBehaviour, IObjectPoolItem, IInteractable
     {
         // 지금 상호작용할 수 있는(다 올라온) 구조물 목록
         public static readonly List<Structure> Actives = new List<Structure>();
 
         [Header("상호작용")]
-        [SerializeField] private float interactRange = 3f;   // 새로 추가 : 플레이어가 이 거리(수평) 안에 들어오면 F키 상호작용 가능
+        [SerializeField] private float interactRange = 3f;   // 상호작용 가능 거리(수평)
         public float InteractRange => interactRange;
-        [SerializeField] private bool drawRangeGizmo = true; // 새로 추가 : 씬 뷰에 상호작용 범위 표시
-        // ===== 새로 추가 (임시 : 검수 / 수정 전) : 상호작용 방식 / 시간 (표에 값이 있으면 표가 우선) =====
+        [SerializeField] private bool drawRangeGizmo = true; // 씬 뷰에 상호작용 범위 표시
+        // 상호작용 방식 / 시간
         [SerializeField] private InteractMode interactMode = InteractMode.Hold; // Hold = F키 누르기 / Zone = 범위 안에 머물기
         [SerializeField] private float interactTime = 1.5f;                     // 게이지가 다 차는 시간(초)
-        // ===== 새로 추가 끝 =====
 
         [Header("출현 / 사라짐 연출")]
         [SerializeField] private float hideDepth = 3f;       // 숨어 있을 때 서 있는 자리보다 이만큼 아래
@@ -36,13 +35,12 @@ namespace PROJECT3D
 
         private float standY; // 다 올라왔을 때 높이
 
-        // ===== 새로 추가 (임시 : 검수 / 수정 전) : IInteractable =====
+        // IInteractable
         public Vector3 Position => transform.position;
         public InteractMode InteractMode { get; private set; }
         public float InteractTime { get; private set; }
         public string DisplayName => Def != null ? Def.Name : name;
         public float Progress { get; set; }
-        // ===== 새로 추가 끝 =====
 
         #region UnityMethod
 
@@ -51,7 +49,7 @@ namespace PROJECT3D
             transform.DOKill(); // 연출 중에 꺼져도 콜백이 남지 않게
             CanInteract = false;
             Actives.Remove(this);
-            InteractableRegistry.Remove(this); // 새로 추가 (임시)
+            InteractableRegistry.Remove(this); // 새로 추가
         }
 
         // 상호작용 범위 (수평 거리라 바닥 원으로. 상호작용 가능 = 초록, 올라오는 중 / 사라지는 중 = 노랑)
@@ -76,11 +74,10 @@ namespace PROJECT3D
             standY = standPosition.y;
             CanInteract = false;
 
-            // ===== 새로 추가 (임시 : 검수 / 수정 전) : 표의 상호작용 방식 / 시간 (표 시간이 0 이하면 프리팹 값) =====
+            // 표의 상호작용 방식 / 시간 (표 시간이 0 이하면 프리팹 값)
             InteractMode = def != null ? def.InteractMode : interactMode;
             InteractTime = (def != null && def.InteractTime > 0f) ? def.InteractTime : interactTime;
             Progress = 0f;
-            // ===== 새로 추가 끝 =====
 
             transform.DOKill();
             transform.position = standPosition + Vector3.down * hideDepth;
@@ -94,7 +91,7 @@ namespace PROJECT3D
         {
             CanInteract = false;
             Actives.Remove(this);
-            InteractableRegistry.Remove(this); // 새로 추가 (임시)
+            InteractableRegistry.Remove(this);
 
             transform.DOKill();
             transform.DOMoveY(standY - hideDepth, sinkDuration)
@@ -144,7 +141,7 @@ namespace PROJECT3D
         {
             CanInteract = true;
             Actives.Add(this); // 미니맵 표시용으로 그대로 둔다
-            InteractableRegistry.Add(this); // 새로 추가 (임시) : 상호작용 대상 등록
+            InteractableRegistry.Add(this); // 새로 추가 : 상호작용 대상 등록
         }
 
         #endregion

@@ -16,7 +16,7 @@ namespace PROJECT3D
         [SerializeField] private InGameUI inGameUI;           // 새로 추가 : 인게임 HUD
         [SerializeField] private GameOverPanel gameOverPanel; // 새로 추가 : 패배 결과창
         [SerializeField] private StructureManager structureManager; // 새로 추가 : 구조물 소환 / 상호작용 (비워 두면 시작할 때 기본값으로 만든다)
-        [SerializeField] private InteractionSystem interactionSystem; // 새로 추가 (임시 : 검수 / 수정 전) : 구조물 / 상자 상호작용 (비워 두면 시작할 때 기본값으로 만든다)
+        [SerializeField] private InteractionSystem interactionSystem; // 새로 추가 : 구조물 / 상자 상호작용 (비워 두면 시작할 때 기본값으로 만든다)
         public bool IsReady { get; private set; }
         public event Action OnGameReady;           // 준비가 끝났을 때 (로딩 화면 끄기 등)
 
@@ -82,7 +82,7 @@ namespace PROJECT3D
             if (structureManager == null) structureManager = new GameObject("StructureManager").AddComponent<StructureManager>();
             structureManager.StartSpawn();
 
-            // 새로 추가 (임시 : 검수 / 수정 전) : 상호작용 시작 (StructureManager에서 분리)
+            // 새로 추가 : 상호작용 시작 (StructureManager에서 분리)
             if (interactionSystem == null) interactionSystem = new GameObject("InteractionSystem").AddComponent<InteractionSystem>();
             interactionSystem.Init();
             Debug.Log("[GameManager] 6. 게임 시작");

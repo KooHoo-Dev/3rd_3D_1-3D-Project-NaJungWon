@@ -53,14 +53,14 @@ namespace PROJECT3D
         }
 
         // 상자를 먹었을 때
-        // [변경] (임시 : 검수 / 수정 전) 인스펙터 테스트용으로 남기고 증강상자로 연다
+        // [변경] 인스펙터 테스트용으로 남기고 증강상자로 연다
         [ContextMenu("Open Chest")]
         public void OpenChest()
         {
             OpenChest(ChestType.Augment);
         }
 
-        // ===== 새로 추가 (임시 : 검수 / 수정 전) : 상자 종류별로 열기 =====
+        // ===== 새로 추가 : 상자 종류별로 열기 =====
         public void OpenChest(ChestType type)
         {
             isChest = true;
@@ -161,7 +161,7 @@ namespace PROJECT3D
 
         // ===== 새로 추가 : 카드 리롤 (테스트용. 횟수 제한 없음) =====
         private bool isChest;                    // 지금 창이 상자로 열렸는지 (레벨업 / 상자 규칙 구분)
-        private ChestType chestType;             // 새로 추가 (임시) : 상자로 열렸을 때 상자 종류
+        private ChestType chestType;             // 새로 추가 : 상자로 열렸을 때 상자 종류
         private List<AugmentOffer> shownOffers;  // 지금 보이는 카드들
 
         // cardIndex번 카드만 다른 카드로 바꾼다
@@ -171,7 +171,7 @@ namespace PROJECT3D
         private void Reroll(int cardIndex)
         {
             List<AugmentOffer> candidates;
-            if (isChest) candidates = BuildChestOffers(chestType, int.MaxValue); // [변경] (임시) 상자 종류별
+            if (isChest) candidates = BuildChestOffers(chestType, int.MaxValue); // [변경] 상자 종류별
             else candidates = AugmentManager.Instance.BuildLevelUpOffers(int.MaxValue);
 
             for (int i = 0; i < candidates.Count; i++)
@@ -187,7 +187,7 @@ namespace PROJECT3D
             Debug.Log("[AugmentSelectPanel] 리롤할 다른 카드가 없습니다");
         }
 
-        // ===== 새로 추가 (임시 : 검수 / 수정 전) : 상자 종류별 카드 =====
+        // ===== 새로 추가 : 상자 종류별 카드 =====
         //  - 증강상자 : 진화 카드 (없으면 레벨업 카드)
         //  - 무기상자 : 특화 시스템이 아직 없어서 증강상자와 같은 카드 → 특화(무기 변경 / 진화) 만들 때 교체
         private List<AugmentOffer> BuildChestOffers(ChestType type, int count)

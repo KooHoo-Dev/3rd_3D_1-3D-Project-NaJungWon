@@ -19,7 +19,7 @@ namespace PROJECT3D
         [Header("창")]
         [SerializeField] private CharacterSelectPanel characterSelectPanel;
         [SerializeField] private ShopPanel shopPanel;
-        [SerializeField] private GameObject optionPanel;      // 새로 추가 (임시)
+        [SerializeField] private GameObject optionPanel;      // 새로 추가
         [SerializeField] private Button optionCloseButton;    // 새로 추가
 
         [Header("버튼 / 표시")]

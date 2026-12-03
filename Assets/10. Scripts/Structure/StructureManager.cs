@@ -6,7 +6,7 @@ namespace PROJECT3D
     // 구조물 관리
     //  1. 소환 : [변경] 종류마다 자기 주기(표의 SpawnInterval)로 맵의 걸을 수 있는 칸 중 랜덤 자리에 하나
     //           종류별 최대 수(표의 MaxCount)와 맵 전체 최대 수(maxCount)를 둘 다 넘지 않을 때만 소환
-    //  2. [변경] (임시 : 검수 / 수정 전) 상호작용(F키 게이지 / 게이지 UI)은 InteractionSystem으로 옮겼다
+    //  2. [변경] 상호작용(F키 게이지 / 게이지 UI)은 InteractionSystem으로 옮겼다
     //           → 이 클래스는 소환만 담당
     //  - GameManager가 게임 시작 때 StartSpawn을 부른다 (씬에 없으면 GameManager가 만든다)
     public class StructureManager : MonoBehaviour
@@ -18,13 +18,20 @@ namespace PROJECT3D
         [SerializeField] private float minStructureGap = 10f;    // 구조물끼리 최소 간격
         [SerializeField] private int maxTryCount = 30;           // 자리 찾기 최대 시도 횟수
 
-        // [변경] (임시) [Header("상호작용")] interactTime 삭제 → 구조물 프리팹 / structures.tsv의 InteractTime
+        // [변경] [Header("상호작용")] interactTime 삭제 → 구조물 프리팹 / structures.tsv의 InteractTime
+
+        // 새로 추가 : 보스 제단 (프리팹은 structures.tsv의 Boss 줄)
+        [Header("보스 제단")]
+        [SerializeField] private Transform bossAltarPoint;          // 제단을 생성할 자리 (씬에 빈 오브젝트를 놓고 연결. 높이는 그 칸의 바닥)
+        [SerializeField] private float bossAltarOpenTime = 900f;    // 제단을 생성할 게임 시간(초). 900 = 15:00
+        private StructureDef bossAltarDef;                          // structures.tsv의 Boss 줄 (없거나 프리팹이 없으면 생성 안 함)
+        private bool isBossAltarSpawned;
 
         private readonly List<StructureDef> spawnableDefs = new List<StructureDef>(); // 소환할 수 있는 구조물 (프리팹 있는 줄)
         private readonly List<Structure> spawned = new List<Structure>();             // 내가 소환한 구조물 (올라오는 / 사라지는 중 포함)
         private readonly List<float> spawnTimers = new List<float>(); // [변경] 종류마다 다음 소환까지 남은 시간 (spawnableDefs와 같은 순서)
         private bool isRunning;
-        // [변경] (임시) gaugeUI / interactTarget / holdTime 삭제 → InteractionSystem
+        // [변경] gaugeUI / interactTarget / holdTime 삭제 → InteractionSystem
 
         #region UnityMethod
 
@@ -35,7 +42,8 @@ namespace PROJECT3D
 
             float deltaTime = WorldClock.Instance.DeltaTime;
             UpdateSpawn(deltaTime);
-            // [변경] (임시) UpdateInteract 삭제 → InteractionSystem.Update
+            UpdateBossAltar(); // 새로 추가
+            // [변경] UpdateInteract 삭제 → InteractionSystem.Update
         }
 
         #endregion
@@ -47,15 +55,18 @@ namespace PROJECT3D
             spawnableDefs.Clear();
             spawnTimers.Clear(); // [변경]
             StructureTable table = TableLoader.Instance.StructureTable;
+            bossAltarDef = null;         // 새로 추가
+            isBossAltarSpawned = false;  // 새로 추가
             for (int i = 0; i < table.Count; i++)
             {
                 StructureDef def = table.Get(i);
+                if (def.Type == StructureType.Boss) bossAltarDef = def; // 새로 추가 : 보스 제단은 주기 소환이 아니라 시간 + 지정 자리 (MaxCount 0이라 아래에서 건너뛴다)
                 if (def.Prefab == null || def.MaxCount <= 0) continue; // 보스처럼 프리팹이 없거나 최대 수가 0인 줄은 건너뛴다 // [변경]
                 spawnableDefs.Add(def);
                 spawnTimers.Add(firstSpawnDelay); // [변경] 모든 종류가 첫 소환은 firstSpawnDelay 뒤에
             }
 
-            // [변경] (임시) 게이지 UI 생성 → InteractionSystem.Init
+            // [변경] 게이지 UI 생성 → InteractionSystem.Init
 
             spawned.Clear();
             isRunning = true;
@@ -100,6 +111,35 @@ namespace PROJECT3D
             structure.gameObject.SetActive(true);
             structure.Spawn(def, position); // 켠 뒤에 연출 시작 (꺼진 상태에서는 DoTween이 안 돈다)
             spawned.Add(structure);
+        }
+
+        // 새로 추가 : bossAltarOpenTime이 되면 bossAltarPoint에 보스 제단을 한 번 생성
+        private void UpdateBossAltar()
+        {
+            if (isBossAltarSpawned) return;
+            if (WorldClock.Instance.ElapsedTime < bossAltarOpenTime) return;
+            isBossAltarSpawned = true; // 실패해도 다시 시도하지 않는다 (경고만)
+
+            if (bossAltarPoint == null || bossAltarDef == null || bossAltarDef.Prefab == null)
+            {
+                Debug.LogWarning("[StructureManager] 보스 제단 자리(bossAltarPoint) 또는 structures.tsv Boss 줄의 프리팹이 없어 제단을 생성하지 않습니다");
+                return;
+            }
+
+            BossAltarStructure altar = ObjectPoolManager.Instance.GetObjectOrNull(bossAltarDef.Prefab.gameObject) as BossAltarStructure;
+            if (altar == null)
+            {
+                Debug.LogWarning("[StructureManager] Boss 줄의 프리팹에 BossAltarStructure가 없습니다");
+                return;
+            }
+
+            // 지정한 자리의 칸 바닥 높이 (맵 밖이면 지정한 높이 그대로)
+            Vector3 position = bossAltarPoint.position;
+            Tile tile = MapGrid.Instance.Grid.GetTileOrNull(position);
+            if (tile != null) position.y = tile.GroundHeight;
+
+            altar.gameObject.SetActive(true);
+            altar.Open(bossAltarDef, position); // 켠 뒤에 연출 시작
         }
 
         // 맵 전체에서 걸을 수 있는 칸을 랜덤으로 (플레이어 / 다른 구조물과 너무 가까우면 다시)
@@ -150,7 +190,7 @@ namespace PROJECT3D
 
         #endregion
 
-        // [변경] (임시) #region 상호작용 (UpdateInteract / ResetInteract / FindNearestStructure) 삭제
+        // [변경] #region 상호작용 (UpdateInteract / ResetInteract / FindNearestStructure) 삭제
         //        → InteractionSystem.UpdateHold / ResetHold / FindNearestHold 로 옮김
 
         #region 도우미

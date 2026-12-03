@@ -36,13 +36,13 @@ namespace PROJECT3D
                 {
                     ID = dto.ID,
                     Name = dto.Name,
-                    Type = dto.StructureType,
+                    Type = dto.Type,
                     Prefab = prefab,
                     Value = dto.Value,
                     SpawnInterval = dto.SpawnInterval, // 새로 추가
                     MaxCount = dto.MaxCount,           // 새로 추가
-                    InteractMode = dto.InteractMode,   // 새로 추가 (임시)
-                    InteractTime = dto.InteractTime,   // 새로 추가 (임시)
+                    InteractMode = dto.InteractMode,   // 새로 추가
+                    InteractTime = dto.InteractTime,   // 새로 추가
                     Description = dto.Description,
                 });
             }

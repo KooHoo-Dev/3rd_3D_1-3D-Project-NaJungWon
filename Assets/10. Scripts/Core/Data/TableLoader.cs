@@ -15,7 +15,7 @@ namespace PROJECT3D
         public ShopTable ShopTable { get; private set; }
         public StructureTable StructureTable { get; private set; }
         public LevelTable LevelTable { get; private set; }
-        public DropTable DropTable { get; private set; } // 새로 추가 (임시 : 검수 / 수정 전) : 몹 드랍 표
+        public DropTable DropTable { get; private set; } // 새로 추가 : 몹 드랍 표
         public bool IsLoaded { get; private set; } // 이미 로드했는지
 
         #region 외부 설정
@@ -46,8 +46,8 @@ namespace PROJECT3D
             StructureTable.Load(); // [변경]
             LevelTable = new LevelTable();
             LevelTable.Load(); 
-            DropTable = new DropTable(); // 새로 추가 (임시)
-            DropTable.Load();            // 새로 추가 (임시)
+            DropTable = new DropTable(); // 새로 추가
+            DropTable.Load();            // 새로 추가
             IsLoaded = true;
             Debug.Log("[TableLoader] 테이블 로드 완료");
         }

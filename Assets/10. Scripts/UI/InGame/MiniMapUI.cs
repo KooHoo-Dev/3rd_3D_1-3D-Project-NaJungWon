@@ -24,6 +24,7 @@ namespace PROJECT3D
         [SerializeField] private float edgePadding = 12f;         // 범위 밖 아이콘을 가장자리에서 이만큼 안쪽에 둔다(픽셀)
         [SerializeField] private Color healColor = new Color(0.3f, 1f, 0.3f);   // 회복 제단
         [SerializeField] private Color magnetColor = new Color(0.8f, 0.4f, 1f); // 자석 제단
+        [SerializeField] private Color bossColor = new Color(1f, 0.25f, 0.25f); // 새로 추가 : 보스 제단
 
         private readonly List<Image> structureIcons = new List<Image>(); // 복사해 둔 제단 아이콘 (재사용)
 
@@ -78,7 +79,7 @@ namespace PROJECT3D
                 if (position.magnitude > maxDistance) position = position.normalized * maxDistance;
 
                 icon.rectTransform.anchoredPosition = position;
-                icon.color = GetColor(structure.Def.Type);
+                icon.color = structure.Def != null ? GetColor(structure.Def.Type) : Color.white; // [변경] 표 줄이 없는 구조물(보스 제단)도 안전하게
                 if (icon.gameObject.activeSelf == false) icon.gameObject.SetActive(true);
             }
 
@@ -104,6 +105,7 @@ namespace PROJECT3D
         {
             if (type == StructureType.Heal) return healColor;
             if (type == StructureType.Magnet) return magnetColor;
+            if (type == StructureType.Boss) return bossColor; // 새로 추가
             return Color.white;
         }
 

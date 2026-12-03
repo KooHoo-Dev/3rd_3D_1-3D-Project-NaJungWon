@@ -10,7 +10,7 @@ namespace PROJECT3D
 
         protected override void ApplyEffect(Player player)
         {
-            Pickup.AttractAll(player, PickupType.Exp); // [변경] (임시) ExpOrb.AttractAll → Pickup.AttractAll (경험치구만)
+            Pickup.AttractAll(player, PickupType.Exp); // ExpOrb.AttractAll → Pickup.AttractAll (경험치구만)
         }
 
         #endregion

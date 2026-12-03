@@ -16,6 +16,7 @@ namespace PROJECT3D
         #region 외부 설정
 
         public EnemyDef Get(int id) => enemyDefs[id];
+        public bool TryGet(int id, out EnemyDef def) => enemyDefs.TryGetValue(id, out def); // 새로 추가 : 없는 ID도 안전하게 (보스 제단)
 
         public void Load()
         {

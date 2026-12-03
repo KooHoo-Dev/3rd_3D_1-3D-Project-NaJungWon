@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ===== 새로 추가 : 파일 전체 (상태이상 목록) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 상태이상 종류

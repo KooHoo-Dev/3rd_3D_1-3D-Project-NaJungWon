@@ -2,7 +2,6 @@ using TMPro;
 using UnityEngine;
 
 // ===== 새로 추가 : 파일 전체 (보스 제단 안내) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 보스 제단이 열리면 안내 문구를 띄우고, 보스를 소환하면 끈다

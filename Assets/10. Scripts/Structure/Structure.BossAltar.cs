@@ -2,7 +2,6 @@ using System;
 using UnityEngine;
 
 // ===== 새로 추가 : 파일 전체 (보스 제단) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 보스 제단 : StructureManager가 정해진 시간(bossAltarOpenTime)에 지정한 자리(bossAltarPoint)에 생성한다

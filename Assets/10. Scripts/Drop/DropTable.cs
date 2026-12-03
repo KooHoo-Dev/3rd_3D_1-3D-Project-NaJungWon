@@ -4,7 +4,6 @@ using Jay.FileIO;
 using UnityEngine;
 
 // ===== 새로 추가 : 파일 전체 (몹 드랍 표 drops.tsv) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 경험치구는 지금처럼 몹의 Exp로 항상 드랍하고(DropManager), 이 표는 그 외 드랍(회복구 / 자석구 / 상자)

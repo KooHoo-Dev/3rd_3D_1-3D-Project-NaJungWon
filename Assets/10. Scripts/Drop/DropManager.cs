@@ -1,7 +1,6 @@
 ﻿using UnityEngine;
 
 // ===== [변경] 파일 전체 : ExpOrbSpawner.cs → Drop/DropManager.cs, class ExpOrbSpawner → DropManager =====
-// [임시] 검수 / 수정 전 코드
 //  - .meta(GUID)는 그대로라 씬에 붙어 있던 ExpOrbSpawner 컴포넌트와 인스펙터 값(구슬 프리팹 등)은 유지된다
 //  - 경험치구 드랍은 기존 그대로, drops.tsv 드랍(회복구 / 자석구 / 상자)과 외부 생성 함수를 새로 추가
 namespace PROJECT3D

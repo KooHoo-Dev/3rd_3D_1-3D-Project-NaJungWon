@@ -1,7 +1,6 @@
 using UnityEngine;
 
 // ===== 새로 추가 : 파일 전체 (진짜 밀림) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 수평으로 밀리는 움직임 계산만 하는 일반 클래스 (CombatEntity.Push)

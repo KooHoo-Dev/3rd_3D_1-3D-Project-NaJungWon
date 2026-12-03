@@ -1,7 +1,6 @@
 using UnityEngine;
 
 // ===== 새로 추가 : 파일 전체 (넉백) =====
-// [임시] 검수 / 수정 전 코드
 namespace PROJECT3D
 {
     // 맞은 대상 밀어내기

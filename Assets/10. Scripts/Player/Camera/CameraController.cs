@@ -20,8 +20,9 @@ namespace PROJECT3D
         [SerializeField] private Transform aimCameraTransform; // 조준 카메라 (벽에 가리면 같이 당긴다. 비워 두면 안 함)
 
         // 벽 충돌 : 카메라와 캐릭터 사이에 벽이 있으면 캐릭터 쪽으로 붙는다
+        // [변경] 땅 · 언덕(Ground)만 당긴다. 나무 · 바위 · 건물(Obstacle)은 안 당기고 CameraOccluder가 반투명하게 한다
         [Header("벽 충돌 설정")]
-        [SerializeField] private LayerMask obstacleMask;            // 카메라를 막는 레이어 (지형 / 벽 / 장애물). 플레이어 / 몹은 빼기
+        [SerializeField] private LayerMask pullMask;                // 카메라를 당기는 레이어 (Ground만. 플레이어 / 몹 / Obstacle은 빼기) // [변경] obstacleMask → pullMask
         [SerializeField] private float     collisionRadius  = 0.3f; // 카메라 크기 (구로 쏴서 벽 모서리에 걸쳐도 안 파고들게)
         [SerializeField] private float     collisionPadding = 0.2f; // 벽에서 이만큼 띄운다
         [SerializeField] private float     minDistance      = 1f;   // 아무리 막혀도 캐릭터에서 이만큼은 떨어진다
@@ -58,6 +59,9 @@ namespace PROJECT3D
             Main = this; // 새로 추가
             currentDistance = distance;
             if (aimCameraTransform != null) aimCameraOffset = aimCameraTransform.localPosition;
+
+            // 새로 추가 : 가린 나무 · 바위 반투명 (프리팹에 없으면 붙인다)
+            if (GetComponent<CameraOccluder>() == null) gameObject.AddComponent<CameraOccluder>();
         }
 
         // 새로 추가
@@ -146,7 +150,7 @@ namespace PROJECT3D
             if (length <= 0.01f) return length;
 
             Vector3 direction = cameraPivot.rotation * (localOffset / length);
-            if (Physics.SphereCast(cameraPivot.position, collisionRadius, direction, out RaycastHit hit, length, obstacleMask, QueryTriggerInteraction.Ignore))
+            if (Physics.SphereCast(cameraPivot.position, collisionRadius, direction, out RaycastHit hit, length, pullMask, QueryTriggerInteraction.Ignore)) // [변경] pullMask
                 return Mathf.Max(minDistance, hit.distance - collisionPadding);
 
             return length;

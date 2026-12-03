@@ -243,6 +243,7 @@ namespace PROJECT3D
                 EditorUtility.ClearProgressBar();
             }
 
+            EnvMaterialMapBuilder.Apply(root); // 새로 추가 : Obstacle 머티리얼 → EnvLit 복사본 (카메라 가림 디더)
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(root.scene);
             Selection.activeGameObject = root;
@@ -1738,6 +1739,7 @@ namespace PROJECT3D
         private static void SetupColliders(GameObject holder, Transform model, int layer)
         {
             SetLayerRecursive(holder, layer);
+            if (layer == obstacleLayer && holder.GetComponent<FadeTarget>() == null) holder.AddComponent<FadeTarget>(); // 새로 추가 : 카메라를 가리면 반투명 (CameraOccluder)
 
             Collider[] colliders = model.GetComponentsInChildren<Collider>(true);
             for (int i = 0; i < colliders.Length; i++) colliders[i].enabled = true;

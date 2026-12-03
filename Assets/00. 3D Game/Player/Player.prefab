@@ -522,9 +522,9 @@ MonoBehaviour:
   cameraPivot: {fileID: 3888518387522232429}
   cameraTransform: {fileID: 4563802891910964211}
   aimCameraTransform: {fileID: 267372400384799064}
-  obstacleMask:
+  pullMask:
     serializedVersion: 2
-    m_Bits: 4032
+    m_Bits: 1024
   collisionRadius: 0.3
   collisionPadding: 0.2
   minDistance: 1

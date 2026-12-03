@@ -3,6 +3,7 @@
 //  - 경사 : 흙
 //  - 절벽 : 바위 (세 방향에서 투영해서 옆면도 늘어나지 않음)
 //  - 높은 곳(산 정상) : 바위/흙이 섞임
+//  - [변경] 카메라 가림 디더 (EnvDither.hlsl) : 절벽처럼 Obstacle에 쓰인 지형도 가리면 반투명 (FadeTarget). 바닥은 FadeTarget이 없어 그대로
 Shader "PROJECT3D/WorldTerrain"
 {
     Properties
@@ -49,6 +50,7 @@ Shader "PROJECT3D/WorldTerrain"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Env/EnvDither.hlsl" // 새로 추가 : 카메라 가림 디더 (_OccluderFade)
 
             TEXTURE2D(_GrassTex);  SAMPLER(sampler_GrassTex); // 모든 텍스처가 이 샘플러(반복)를 같이 쓴다
             TEXTURE2D(_ForestTex);
@@ -116,6 +118,8 @@ Shader "PROJECT3D/WorldTerrain"
 
             half4 frag(Varyings input) : SV_Target
             {
+                EnvDitherClip(input.positionCS); // 새로 추가 : 가리면 픽셀을 버린다 (기본 0 = 그대로)
+
                 float3 normalWS = normalize(input.normalWS);
                 float3 positionWS = input.positionWS;
                 float scale = 1.0 / _TileSize;
@@ -175,10 +179,11 @@ Shader "PROJECT3D/WorldTerrain"
             ENDHLSL
         }
 
-        // 그림자 / 깊이는 URP 기본 Lit 셰이더의 것을 그대로 쓴다
+        // 그림자는 URP 기본 Lit 셰이더의 것을 그대로 쓴다 (투명해져도 그림자는 남게)
+        // [변경] 깊이는 EnvLit 것 (같은 디더로 깊이도 버려야 뒤의 플레이어가 깊이에 가려지지 않는다)
         UsePass "Universal Render Pipeline/Lit/SHADOWCASTER"
-        UsePass "Universal Render Pipeline/Lit/DEPTHONLY"
-        UsePass "Universal Render Pipeline/Lit/DEPTHNORMALS"
+        UsePass "PROJECT3D/EnvLit/DEPTHONLY"
+        UsePass "PROJECT3D/EnvLit/DEPTHNORMALS"
     }
 
     FallBack "Hidden/Universal Render Pipeline/FallbackError"

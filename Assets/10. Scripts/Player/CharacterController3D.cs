@@ -28,6 +28,7 @@ namespace PROJECT3D
         public event Action        OnFallStart; // 떨어지기 시작
         public event Action<float> OnLanded;    // 착지했을 때 (떨어진 높이 = 공중 최고점 - 착지점)
         public bool IsGrounded { get; private set; } // 바닥에 닿아 있는지
+        public PushMotion Push { get; set; }         // 새로 추가 : 수평 밀림 (Player.Init이 CombatEntity.Push를 넣어 준다)
 
         // 내부 설정 : 이동
         private CharacterController controller;                // 실제 이동 / 충돌 처리
@@ -62,6 +63,7 @@ namespace PROJECT3D
 
             Vector3 moveVector = movementRotation * new Vector3(moveX, 0f, moveZ);
             Vector3 horizontalStep = moveVector * (speed * WorldClock.Instance.DeltaTime); // 이번 프레임 수평 이동량을 변수로
+            if (Push != null) horizontalStep += Push.Step(WorldClock.Instance.DeltaTime); // 새로 추가 : 밀림 (벽은 CharacterController가 막아 준다)
             controller.Move(horizontalStep);
 
             RotateToMove(moveVector);
@@ -145,6 +147,19 @@ namespace PROJECT3D
         public void ResetVerticalVelocity()
         {
             velocity.y = 0f;
+        }
+
+        // 새로 추가 : 위로 띄우기 (넉백 날아감). 수평은 Push가 따로 움직인다
+        //  착지는 기존 중력 / 착지 처리 그대로 (높이 떠서 떨어지면 낙하 데미지도 같이 계산된다)
+        public void Launch(float upSpeed)
+        {
+            if (upSpeed <= 0f || useGravity == false) return;
+
+            velocity.y = Mathf.Max(velocity.y, upSpeed);
+            IsGrounded = false;
+            jumpCount = Mathf.Max(jumpCount, 1); // 날아가는 중에는 땅에서 뛴 것처럼 (공중 점프 1번만 남음)
+            isFallingDown = false;
+            OnJumpStart?.Invoke(); // 점프 모션으로 날아감 표시 (전용 모션이 생기면 교체)
         }
 
         #endregion

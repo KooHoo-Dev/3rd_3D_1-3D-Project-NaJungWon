@@ -9,6 +9,8 @@ namespace PROJECT3D
     //    → 머티리얼 에셋 / 원래 셰이더는 건드리지 않음 (lilToon 외형 그대로)
     //  - 머티리얼이 여러 개인 렌더러도 머티리얼 칸마다 따로 원래 색 → 빨강으로 섞는다
     //  - Player.Init에서 모델을 만든 뒤 Init(모델)로 렌더러를 모아 두고, 맞을 때마다 Play
+    //  - [변경] 몹도 같이 쓴다 : 몹은 Enemy.Awake가 SetColor(흰색, _EmissionColor)로 바꾼 뒤 Init (몹 머티리얼은 발광이 켜져 있고 검정)
+    //           플레이어는 인스펙터 값 그대로 (_Color + 빨강. lilToon은 발광이 꺼져 있다)
     public class HitFlash : MonoBehaviour
     {
         [Header("피격 연출 설정")]
@@ -40,9 +42,22 @@ namespace PROJECT3D
             ApplyColor(remainTime / flashTime); // 1(빨강) → 0(원래 색)
         }
 
+        // 새로 추가 : 깜빡이는 중에 꺼지면(몹이 풀로 돌아가면) 다시 나왔을 때 색이 남아 있지 않게
+        private void OnDisable()
+        {
+            if (remainTime > 0f) ClearColor();
+        }
+
         #endregion
 
         #region 외부 설정
+
+        // 새로 추가 : 색 / 속성을 코드에서 정한다 (Init 전에 부른다. 몹 프리팹마다 인스펙터를 고치지 않게)
+        public void SetColor(Color color, string property)
+        {
+            hitColor = color;
+            colorProperty = property;
+        }
 
         // 모델 아래의 렌더러와 원래 색을 모아 둔다 (모델을 만든 뒤 한 번)
         public void Init(GameObject model)
@@ -101,18 +116,18 @@ namespace PROJECT3D
             }
         }
 
-        // 연출 끝 : 머티리얼 원래 값으로 (블록을 비운다)
+        // 연출 끝 : 머티리얼 원래 값으로
+        // [변경] 빈 블록을 넣던 것 → null (블록 자체를 떼어야 SRP Batcher 묶음으로 돌아간다. 빈 블록도 "블록 있음"으로 친다)
         private void ClearColor()
         {
             remainTime = 0f;
-            block.Clear();
             for (int i = 0; i < renderers.Count; i++)
             {
                 if (renderers[i] == null) continue;
 
                 for (int j = 0; j < originalColors[i].Length; j++)
                 {
-                    renderers[i].SetPropertyBlock(block, j);
+                    renderers[i].SetPropertyBlock(null, j);
                 }
             }
         }

@@ -23,6 +23,15 @@ namespace PROJECT3D
         [Header("피격 무적 설정")]
         [SerializeField] private float hitInvincibleTime = 0.5f; // 맞은 뒤 이 시간(게임 시간) 동안 데미지 무시
 
+        // 새로 추가
+        [Header("상태이상 설정")]
+        [SerializeField] private float ccImmuneTime = 1f; // 기절 · 속박이 끝난 뒤 이 시간 동안 새 기절 · 속박 면역 (연속 CC 방지)
+
+        // 새로 추가
+        [Header("날아감 카메라 흔들림 설정")]
+        [SerializeField] private float launchShakeDuration = 0.3f;  // 흔들리는 시간 (실제 시간)
+        [SerializeField] private float launchShakeStrength = 0.25f; // 흔들리는 최대 거리(m)
+
         // 외부 공개
         public PlayerStat        Stat         { get; set; } = new PlayerStat(); // 플레이어 스탯
         public PlayerStatHandler StatHandler  { get; private set; }             // 스탯 총합 계산기
@@ -40,6 +49,7 @@ namespace PROJECT3D
         private float    hitInvincibleEndTime; // 피격 무적이 끝나는 시각 (WorldClock.ElapsedTime 기준)
         private float    regenBuffer;          // 체력 재생 누적량 (Hp가 정수라 1 이상 쌓이면 회복)
         private HitFlash hitFlash;             // 피격 시 모델 빨갛게
+        private CharacterController3D movement; // 새로 추가 : 밀림 / 날아감용 (같은 오브젝트)
 
         #region UnityMethod
 
@@ -49,6 +59,7 @@ namespace PROJECT3D
         protected virtual void Update()
         {
             UpdateHealthRegen();
+            if (WorldClock.IsInitialized) Status.Tick(WorldClock.Instance.DeltaTime); // 새로 추가 : 상태이상 시간 진행 (일시정지 중에는 DeltaTime 0)
         }
 
         // 초당 HealthRegeneration만큼 회복. 게임 시간 기준이라 일시정지 중에는 멈춘다
@@ -91,6 +102,28 @@ namespace PROJECT3D
             // 테이블 스탯을 그대로 쓰지 않고 핸들러가 복사해서 최종 스탯을 계산
             StatHandler = GetComponent<PlayerStatHandler>();
             StatHandler.Init(this, def.UnitStat, shopStat);
+
+            // 새로 추가 : 상태이상 초기화 + 연속 CC 면역 (플레이어만)
+            Status.Clear();
+            Status.CcImmuneTime = ccImmuneTime;
+
+            // 새로 추가 : 밀림은 CharacterController3D가 충돌을 보며 움직인다
+            Push.Stop();
+            movement = GetComponentInChildren<CharacterController3D>(); // 자기 자신부터 찾는다
+            if (movement != null) movement.Push = Push;
+            else Debug.LogWarning($"[Player] {name}에 CharacterController3D가 없어 밀림 / 날아감이 동작하지 않습니다");
+        }
+
+        // 새로 추가 : 플레이어는 수평 밀림 + 위로 띄우기 = 진짜 날아감 (저항 없음)
+        public override void Knockback(Vector3 direction, float distance, float duration, float upSpeed)
+        {
+            if (Stat.IsDead || IsInvincible) return;
+            Push.Start(direction, distance, duration);
+            if (movement != null) movement.Launch(upSpeed);
+
+            // 새로 추가 : 날아가는 큰 공격만 카메라 흔들림 (일반 피격은 붉은 깜빡임만)
+            if (upSpeed > 0f && CameraController.Main != null)
+                CameraController.Main.Shake(launchShakeDuration, launchShakeStrength);
         }
 
         public float GetPickupRange()
@@ -132,11 +165,12 @@ namespace PROJECT3D
             if (Stat.IsDead) return; // 이미 죽었으면 무시
             if (IsHitInvincible()) return; // 방금 맞았으면 무시 (여러 마리 데미지가 한 번에 몰리는 것 방지)
 
-            int damage = CalculateFinalDamage(combatEvent.Damage); // 받는 쪽 보정 (방어력 등은 나중에 여기서)
+            int damage = CalculateFinalDamage(combatEvent.Damage); // 받는 쪽 보정 // [변경] 방어력 공식 (CombatEntity)
+            combatEvent.FinalDamage = damage; // 새로 추가
             hitInvincibleEndTime = WorldClock.Instance.ElapsedTime + hitInvincibleTime; // 피격 무적 시작
             if (hitFlash != null) hitFlash.Play(); // 피격 연출
             if (Stat.ApplyDamage(damage)) Die();
-            Debug.Log($"{combatEvent.Receiver.GameObject.name} 가 {combatEvent.Sender.GameObject.name}에게 {combatEvent.Damage}의 데미지를 받음");
+            Debug.Log($"{combatEvent.Receiver.GameObject.name} 가 {combatEvent.Sender.GameObject.name}에게 {damage}의 데미지를 받음 (방어력 전 {combatEvent.Damage})"); // [변경] 실제 피해 표시
         }
 
         // 피격 무적 중인지 (게임 시간 기준이라 일시정지 중에는 무적 시간도 멈춘다)

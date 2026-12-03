@@ -119,6 +119,83 @@ namespace PROJECT3D
             return true;
         }
 
+        // 새로 추가 : 밀려서 옆 칸으로 갈 수 있는지 (걷기와 달리 낭떠러지로는 얼마든지 떨어진다)
+        //  오르기는 걷기와 같이 maxStepUp까지 / 내려가기는 제한 없음 / 대각선 모서리 검사는 같은 규칙
+        public bool CanPush(Tile from, Tile to)
+        {
+            if (!CanPushHeight(from, to)) return false;
+            int dx = to.Coord.x - from.Coord.x;
+            int dz = to.Coord.y - from.Coord.y;
+            if (Mathf.Abs(dx) > 1 || Mathf.Abs(dz) > 1) return false;
+            if (dx == 0 && dz == 0) return false;
+
+            if (dx != 0 && dz != 0)
+            {
+                Tile sideX = Grid.GetTileOrNull(from.Coord.x + dx, from.Coord.y);
+                Tile sideZ = Grid.GetTileOrNull(from.Coord.x, from.Coord.y + dz);
+                if (!CanPushHeight(from, sideX) || !CanPushHeight(sideX, to)) return false;
+                if (!CanPushHeight(from, sideZ) || !CanPushHeight(sideZ, to)) return false;
+            }
+            return true;
+        }
+
+        // 새로 추가 : position이 BlockArea가 막을 칸들 안에 있는지 (높이는 안 본다)
+        public bool IsInArea(Vector3 position, Bounds area)
+        {
+            if (Grid == null) return false;
+            return GetAreaRect(area).Contains(Grid.WorldToCell(position));
+        }
+
+        // 새로 추가 : 지형이 솟을 영역 안에 있는 것을 밀어낼 칸 (BlockArea 전에 부른다)
+        //  영역 밖 + 걸을 수 있음 + 오르기는 maxStepUp까지(내려가기는 제한 없음) 중 가장 가까운 칸
+        //  못 찾으면 반경을 넓혀 maxRadius까지, 그래도 없으면 null
+        public Tile FindPushOutTile(Vector3 position, Bounds area, int maxRadius)
+        {
+            if (Grid == null) return null;
+
+            RectInt rect = GetAreaRect(area);
+            Vector2Int center = Grid.WorldToCell(position);
+            Tile own = Grid.GetTileOrNull(center);
+            float ownHeight = own != null ? own.GroundHeight : position.y;
+
+            // 영역 가장자리에서 한 칸 밖부터 찾기 시작 (안쪽은 전부 막힐 칸)
+            int startRadius = 1;
+            for (int radius = startRadius; radius <= maxRadius; radius++)
+            {
+                Tile nearest = null;
+                float nearestDistance = float.MaxValue;
+
+                // 반경 radius인 테두리만 검사 (안쪽은 이전 반경에서 이미 봤다)
+                for (int z = center.y - radius; z <= center.y + radius; z++)
+                for (int x = center.x - radius; x <= center.x + radius; x++)
+                {
+                    if (Mathf.Abs(x - center.x) != radius && Mathf.Abs(z - center.y) != radius) continue;
+
+                    Vector2Int coord = new Vector2Int(x, z);
+                    if (rect.Contains(coord)) continue;
+
+                    Tile tile = Grid.GetTileOrNull(coord);
+                    if (tile == null || tile.IsWalkable == false) continue;
+                    if (tile.GroundHeight - ownHeight > maxStepUp) continue; // 너무 높은 칸으로는 안 민다
+
+                    float distance = (Grid.CellToWorld(coord) - position).sqrMagnitude;
+                    if (distance >= nearestDistance) continue;
+                    nearest = tile;
+                    nearestDistance = distance;
+                }
+
+                if (nearest != null) return nearest;
+            }
+            return null;
+        }
+
+        private bool CanPushHeight(Tile from, Tile to)
+        {
+            if (from == null || to == null) return false;
+            if (!from.IsWalkable || !to.IsWalkable) return false;
+            return to.GroundHeight - from.GroundHeight <= maxStepUp; // 내려가는 건 제한 없음
+        }
+
         #endregion
 
         #region 높이 조회

@@ -39,6 +39,12 @@ namespace PROJECT3D
         private int skillMotionCount;
         public bool IsSkillMotion => skillMotionCount > 0;
 
+        // 새로 추가 : 상태이상 목록 (둔화 / 속박 / 기절). 시간은 몹 · 플레이어 컨트롤러가 Tick으로 흘려준다
+        public StatusHandler Status { get; } = new StatusHandler();
+
+        // 새로 추가 : 진짜 밀림 (수평). 몹 / 플레이어 컨트롤러가 Step으로 실제 이동
+        public PushMotion Push { get; } = new PushMotion();
+
         #region UnityMethod
 
         // 씬 화면에 피격 원통을 그린다 (Scene 창, 또는 Game 창의 Gizmos 버튼을 켜면 보인다)
@@ -70,12 +76,45 @@ namespace PROJECT3D
 
         public abstract void TakeHeal(HealEvent healEvent );
 
-        // "받는 쪽 사정"에 따라 최종 데미지를 계산하는 함수. 기본은 보정이 없음.
+        // 새로 추가 : 밀어내기 (KnockbackOnHit 등이 부른다)
+        //  direction = 미는 방향 (수평만 씀), distance = 수평 거리, duration = 밀리는 시간, upSpeed = 위로 띄우는 속도
+        //  기본 = 수평으로만. 몹은 저항(Resist)으로 거리 감소 / 플레이어는 upSpeed로 진짜 날아감 (자식이 재정의)
+        public virtual void Knockback(Vector3 direction, float distance, float duration, float upSpeed)
+        {
+            Push.Start(direction, distance, duration);
+        }
+
+        // "받는 쪽 사정"에 따라 최종 데미지를 계산하는 함수. // [변경] 보정 없음 → 방어력 공식 (LoL 방식)
         // 단순히 예상 데미지를 출력하는것에도 활용합니다.
         public virtual int CalculateFinalDamage(int damage)
         {
-            return damage;
+            float rate = GetDefenseRate(GetFinalDefense());       // [변경]
+            return Mathf.Max(1, Mathf.RoundToInt(damage * rate)); // [변경] 방어력이 높아도 최소 1
         }
+
+        // ===== 새로 추가 : 방어력 (LoL 방식) =====
+
+        // 원래 방어력 (스탯)
+        public virtual float Defense => BaseStat.unitStat.Defense;
+
+        // 디버프를 반영한 최종 방어력 : ① 고정 감소 (0 밑으로도) → ② % 감소 (양수일 때만)
+        public float GetFinalDefense()
+        {
+            float defense = Defense - Status.DefenseFlatDown;
+            if (defense > 0f) defense *= 1f - Status.DefensePercentDown;
+            return defense;
+        }
+
+        // 방어력 → 받는 피해 배율
+        //  방어력 ≥ 0 : 100 / (100 + 방어력)        (0 = 100%, 50 = 67%, 100 = 50%, 200 = 33%)
+        //  방어력 < 0 : 2 − 100 / (100 − 방어력)    (−50 = 133%, −100 = 150%, 아무리 낮아도 200% 미만)
+        public static float GetDefenseRate(float defense)
+        {
+            if (defense >= 0f) return 100f / (100f + defense);
+            return 2f - 100f / (100f - defense);
+        }
+
+        // ===== 새로 추가 끝 =====
 
         #endregion
 

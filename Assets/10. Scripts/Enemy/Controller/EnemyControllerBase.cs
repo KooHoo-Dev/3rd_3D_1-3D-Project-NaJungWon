@@ -39,7 +39,7 @@ namespace PROJECT3D
         protected Animator Animator      { get; private set; } // 몹 애니메이터
         protected bool     IsMoving      { get; set; }         // 추격 중인지 여부
         protected Vector3  LookDirection { get; set; }         // 바라볼 수평 방향 (Vector3.zero면 회전 안 함)
-        protected virtual float MoveSpeed => Enemy.Unit.Speed; // 이동 속도 (돌진 몹 등은 재정의)
+        protected virtual float MoveSpeed => Enemy.Unit.Speed * Enemy.Status.SpeedRate; // 이동 속도 (돌진 몹 등은 재정의) // [변경] 둔화 배율
 
         // 내부 설정 : 참조
         private MapGrid   MapGrid => MapGrid.Instance;                 // 이동 가능 / 높이 판정
@@ -52,14 +52,7 @@ namespace PROJECT3D
         private float       attackTimer;                       // 공격 쿨타임 재기용
         private float       contactTimer;                      // 다음 접촉 데미지까지 남은 시간
 
-        // 내부 설정 : 정지(스턴)
-        //  time초 멈춤을 interval초마다 count번 반복 (BS 마법사 진화 : 0.5초 정지를 1초마다 3번)
-        //  정지 중에 또 맞으면 처음부터 다시 센다
-        private float stunTime;      // 한 번 멈추는 시간
-        private float stunInterval;  // 멈춤 시작 사이 간격
-        private int   stunLeftCount; // 남은 멈춤 횟수
-        private float stunTimer;     // 지금 멈춤의 남은 시간
-        private float stunNextTimer; // 다음 멈춤까지 남은 시간
+        // [변경] 내부 설정 : 정지(스턴) 변수 삭제 → Enemy.Status (StatusHandler)
 
         #region UnityMethod
 
@@ -78,8 +71,7 @@ namespace PROJECT3D
             smoothChase = Vector3.zero;
             attackTimer = 0f;
             contactTimer = 0f;
-            stunTimer = 0f;
-            stunLeftCount = 0;
+            // [변경] stunTimer / stunLeftCount 초기화 삭제 → Enemy.Init의 Status.Clear
             IsMoving = false;
 
             // 출현 연출 : 스폰 위치에서 자기 높이(GetSpawnTargetY)까지 상승
@@ -104,8 +96,20 @@ namespace PROJECT3D
 
             UpdateContactDamage(WorldClock.Instance.DeltaTime); // 몸이 닿아 있으면 접촉 데미지
 
-            // 정지 중이면 이동 / 공격을 하지 않음
-            if (UpdateStun(WorldClock.Instance.DeltaTime))
+            // [변경] 상태이상 시간 진행 → 기절 중이면 이동 / 공격을 하지 않음 (UpdateStun → Status)
+            Enemy.Status.Tick(WorldClock.Instance.DeltaTime);
+
+            // 새로 추가 : 밀리는 중이면 밀림만 (이동 / 공격 안 함)
+            if (Enemy.Push.IsActive)
+            {
+                UpdatePush(WorldClock.Instance.DeltaTime);
+                IsMoving = false;
+                EnemyRegistry.UpdateCell(Enemy);
+                UpdateAnimation();
+                return;
+            }
+
+            if (Enemy.Status.CanAct == false)
             {
                 IsMoving = false;
                 UpdateAnimation();
@@ -200,6 +204,13 @@ namespace PROJECT3D
 
         protected virtual void Move(float deltaTime)
         {
+            // 새로 추가 : 속박 중이면 제자리 (공격은 Update에서 따로 가능)
+            if (Enemy.Status.CanMove == false)
+            {
+                IsMoving = false;
+                return;
+            }
+
             Vector3 chase = GetChaseDirection();
 
             // 칸마다 딱딱 바뀌는 흐름장 방향을 보간해서 부드럽게 꺾는다
@@ -266,6 +277,7 @@ namespace PROJECT3D
         protected bool TryStep(Vector3 move, float deltaTime)
         {
             if (move.sqrMagnitude < 0.0001f) return false;
+            if (Enemy.Status.CanMove == false) return false; // 새로 추가 : 속박 중이면 한 걸음도 안 간다 (돌진도 끊긴다)
 
             Vector3 step = move.normalized * (MoveSpeed * deltaTime);
             if (CanMoveTo(transform.position + step) == false) return false;
@@ -395,17 +407,7 @@ namespace PROJECT3D
 
         #endregion
 
-        #region 스턴 설정
-
-        public void Stun(float time, int count, float interval)
-        {
-            stunTime = time;
-            stunInterval = interval;
-            stunLeftCount = count;
-            stunNextTimer = 0f; // 바로 첫 멈춤
-        }
-
-        #endregion
+        // [변경] #region 스턴 설정 Stun() 삭제 → StunOnHit이 target.Status.Apply로 건다
 
         #endregion
 
@@ -435,6 +437,49 @@ namespace PROJECT3D
             if (to.Coord == from.Coord) return true; // 같은 칸끼리는 항상 허용
 
             return MapGrid.CanMove(from, to); // 턱·낙차·코너까지 맵에서 판정
+        }
+
+        // 새로 추가 : 진짜 밀림 (수평만). 한 번에 칸을 건너뛰지 않게 잘게 나눠서 칸마다 MapGrid.CanPush로 검사
+        //  벽 / 오를 수 없는 턱에 막히면 그 자리에서 멈춤, 낭떠러지는 떨어짐 (높이는 UpdateHeight가 따라간다)
+        private void UpdatePush(float deltaTime)
+        {
+            bool ignoreBlock = Enemy.Push.IgnoreBlock; // Step 안에서 끝나면 꺼지므로 먼저 읽는다
+            Vector3 step = Enemy.Push.Step(deltaTime);
+            float length = step.magnitude;
+            if (length <= 0f) return;
+
+            // 지형 밖으로 밀려나는 중 (목표 칸은 GridObstacle이 골랐다) → 격자 검사 없이 그대로
+            if (ignoreBlock)
+            {
+                transform.position += step;
+                return;
+            }
+
+            float maxPiece = MapGrid.Grid.CellSize * 0.4f; // 한 조각은 칸 크기의 절반보다 작게
+            int pieceCount = Mathf.CeilToInt(length / maxPiece);
+            Vector3 piece = step / pieceCount;
+
+            for (int i = 0; i < pieceCount; i++)
+            {
+                Vector3 next = transform.position + piece;
+                if (CanPushTo(next) == false)
+                {
+                    Enemy.Push.Stop();
+                    return;
+                }
+                transform.position = next;
+            }
+        }
+
+        // 새로 추가 : 밀려서 next로 가도 되는지 (같은 칸이면 허용)
+        private bool CanPushTo(Vector3 next)
+        {
+            Tile from = MapGrid.Grid.GetTileOrNull(transform.position);
+            Tile to = MapGrid.Grid.GetTileOrNull(next);
+            if (from == null || to == null) return false; // 맵 밖으로는 안 밀린다
+            if (to.Coord == from.Coord) return true;
+
+            return MapGrid.CanPush(from, to);
         }
 
         // 이동 불가 칸에 끼었을 때, 가장 가까운 이동 가능 칸을 향해 걸어 나온다
@@ -487,26 +532,7 @@ namespace PROJECT3D
 
         #endregion
 
-        #region 스턴 설정
-
-        // 정지 시간 진행. 지금 멈춰 있어야 하면 true
-        private bool UpdateStun(float deltaTime)
-        {
-            if (stunLeftCount <= 0 && stunTimer <= 0f) return false;
-
-            stunTimer -= deltaTime;
-            stunNextTimer -= deltaTime;
-            if (stunLeftCount > 0 && stunNextTimer <= 0f)
-            {
-                stunTimer = stunTime;
-                stunNextTimer = stunInterval;
-                stunLeftCount--;
-            }
-
-            return stunTimer > 0f;
-        }
-
-        #endregion
+        // [변경] #region 스턴 설정 UpdateStun() 삭제 → Status.Tick / Status.CanAct
 
         #endregion
     }

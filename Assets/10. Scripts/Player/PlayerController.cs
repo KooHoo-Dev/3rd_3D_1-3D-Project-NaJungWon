@@ -34,6 +34,7 @@ namespace PROJECT3D
         // 내부 설정 : 스킬 / 조준
         // 스킬 사용 중이면 이동 / 점프 / 다른 스킬을 막는다
         private bool      IsCasting => (eSkill != null && eSkill.IsCasting) || (qSkill != null && qSkill.IsCasting);
+        private StatusHandler Status => Player.Status; // 새로 추가 : 상태이상 (기절 = 이동 · 점프 · 스킬 불가, 속박 = 이동 · 점프 불가, 둔화 = 속도 배율)
         private UnitSkill aimingSkill; // 지금 조준 중인 스킬 (null = 조준 안 함)
         private Key       aimingKey;   // 그 스킬의 키 (떼면 사용)
 
@@ -150,13 +151,14 @@ namespace PROJECT3D
 
         private void UpdateMovement()
         {
-            if (IsCasting)
+            if (IsCasting || Status.CanMove == false || Player.Push.IsActive) // [변경] 기절 · 속박 · 밀리는 중에도 입력 없음 (점프도 막힘)
             {
                 movement.SetValue(Vector2.zero, Speed, cameraController.YawRotation);
                 return;
             }
             Vector2 inputAxis = SimpleInput.GetMoveAxisRaw();
             float moveSpeed = IsAiming ? Speed * aimMoveSpeedRate : Speed; // 조준 중에는 느리게
+            moveSpeed *= Status.SpeedRate; // 새로 추가 : 둔화 (버프까지 반영된 Speed 위에 곱한다)
             movement.SetValue(inputAxis, moveSpeed, cameraController.YawRotation);
             if (SimpleInput.GetKeyDown(Key.Space)) movement.RequestJump();
         }
@@ -171,6 +173,13 @@ namespace PROJECT3D
         private void UpdateSkillInput()
         {
             if (IsCasting) return;
+
+            // 새로 추가 : 기절 중에는 스킬 입력 불가 (조준 중이었으면 쓰지 않고 취소)
+            if (Status.CanAct == false)
+            {
+                if (IsAiming) EndAim();
+                return;
+            }
 
             Vector3 aimDirection = cameraController.GetAimDirection(); // 카메라가 바라보는 3D 방향
 
@@ -245,7 +254,7 @@ namespace PROJECT3D
         {
             if (anim == null) return; // 모델이 아직 없으면
 
-            bool isMoving = SimpleInput.GetMoveAxisRaw().sqrMagnitude > 0.01f && IsCasting == false;
+            bool isMoving = SimpleInput.GetMoveAxisRaw().sqrMagnitude > 0.01f && IsCasting == false && Status.CanMove; // [변경] 기절 · 속박 중에는 제자리 모션
             anim.SetBool(AnimatorKeys.IsMove, isMoving);
             anim.SetBool(AnimatorKeys.IsGrounded, movement.IsGrounded); // Fall / Jump → Idle 착지 전환용
             anim.SetBool(AnimatorKeys.IsCasting, IsCasting);            // 스킬 사용 중에는 Fall로 넘어가지 않게

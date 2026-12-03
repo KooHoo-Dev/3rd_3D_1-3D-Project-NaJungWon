@@ -119,6 +119,24 @@ namespace PROJECT3D
             }
         }
 
+        // 새로 추가 : 상자 영역(area)의 바닥 평면 안에 '몹 위치(피벗)'가 있을 수 있는 몹 후보를 result에 담는다
+        //  (지형 생성 밀어내기용. 정확한 칸 판정은 부르는 쪽에서 MapGrid.IsInArea로)
+        public static void FindInArea(Bounds area, ref List<Enemy> result)
+        {
+            result.Clear();
+
+            Vector2Int min = ToCell(area.min);
+            Vector2Int max = ToCell(area.max);
+            for (int x = min.x - 1; x <= max.x + 1; x++) // 칸 경계에 걸친 몹을 놓치지 않게 한 칸씩 넉넉하게
+            {
+                for (int z = min.y - 1; z <= max.y + 1; z++)
+                {
+                    if (cells.TryGetValue(new Vector2Int(x, z), out List<Enemy> list) == false) continue;
+                    for (int i = 0; i < list.Count; i++) result.Add(list[i]);
+                }
+            }
+        }
+
         // 공격 범위(center, radius, 모양)가 '피격 원통'에 닿는 살아 있는 몹들을 result에 담는다. (공격 판정용)
         // 투사체, 범위 공격, 장판 등 몹을 때리는 쪽은 전부 이걸 쓴다.
         public static void FindHitTargets(Vector3 center, float radius, HitShape info, float height, ref List<Enemy> result)

@@ -36,6 +36,7 @@ namespace PROJECT3D
             base.Update(); // 공격 시점 처리
             if (levelData == null) return; // 아직 초기화 전
             if (IsDelaying) return;        // 이전 공격의 시점을 기다리는 중
+            if (Owner.Status.CanAct == false) return; // 새로 추가 : 주인이 기절 중이면 무기도 멈춤 (쿨타임도 안 흐른다)
 
             float attackSpeed = GetWeaponAttackSpeed(); // 무기마다 공속 보정이 다를 수 있어 가상 메서드로 (기본 = 부모 GetAttackSpeed)
             if (attackSpeed <= 0f) return; // 공속 0이면 공격하지 않는 무기

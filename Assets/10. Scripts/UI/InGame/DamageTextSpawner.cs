@@ -48,6 +48,7 @@ namespace PROJECT3D
             if (damageTextPrefab == null) return;
             Enemy enemy = combatEvent.Receiver as Enemy;
             if (enemy == null) return; // 몹이 맞을 때만 (플레이어 피격은 HP바로 본다)
+            if (combatEvent.FinalDamage <= 0) return; // 새로 추가 : 이미 죽어서 무시된 피격은 숫자 없음 (TakeDamage가 FinalDamage를 안 넣음)
 
             DamageText damageText = ObjectPoolManager.Instance.GetObjectOrNull(damageTextPrefab.gameObject) as DamageText;
             if (damageText == null) return;
@@ -60,7 +61,7 @@ namespace PROJECT3D
             if (enemy.HeadUpPivot != null) headPosition = enemy.HeadUpPivot.position;
 
             Color color = combatEvent.IsCritical ? criticalColor : normalColor; // 새로 추가
-            damageText.Set(canvas, headPosition, combatEvent.Damage.ToString(), duration, color);
+            damageText.Set(canvas, headPosition, combatEvent.FinalDamage.ToString(), duration, color); // [변경] Damage → FinalDamage (방어력 반영)
             damageText.gameObject.SetActive(true);
         }
 

@@ -1,3 +1,4 @@
+using DG.Tweening; // 새로 추가 : 카메라 흔들림
 using Study.Utilities;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,7 +27,13 @@ namespace PROJECT3D
         [SerializeField] private float     minDistance      = 1f;   // 아무리 막혀도 캐릭터에서 이만큼은 떨어진다
         [SerializeField] private float     returnSpeed      = 6f;   // 벽이 없어졌을 때 원래 거리로 돌아가는 속도 (m/초)
 
+        // 새로 추가 : 카메라 흔들림 (DoTween으로 오프셋 값만 흔들고, 벽 충돌로 정한 위치에 더한다)
+        //  카메라 Transform에 직접 걸면 ApplyRotation / Cinemachine이 매 프레임 덮어써서 안 보인다
+        [Header("흔들림 설정")]
+        [SerializeField] private int shakeVibrato = 20; // 흔들리는 횟수 (클수록 잘게)
+
         // 외부 공개
+        public static CameraController Main { get; private set; } // 새로 추가 : 내 카메라 (흔들림 요청용)
         public Quaternion YawRotation => Quaternion.Euler(0f, angleY, 0f); // 카메라 좌우 회전 (이동 방향 기준)
 
         // 내부 설정 : 회전
@@ -38,13 +45,26 @@ namespace PROJECT3D
         private float   currentDistance; // 지금 카메라 거리 (막히면 줄었다가 천천히 돌아간다)
         private Vector3 aimCameraOffset; // 조준 카메라의 원래 위치 (피벗 기준)
 
+        // 새로 추가 : 내부 설정 : 흔들림
+        private Vector3 shakeOffset;   // 지금 흔들림 (피벗 기준. z는 0)
+        private Tween   shakeTween;
+        private float   shakeStrength; // 지금 흔들림의 세기 (더 약한 요청은 무시)
+
         #region UnityMethod
 
         // 원래 거리 / 조준 카메라 위치 기억
         private void Awake()
         {
+            Main = this; // 새로 추가
             currentDistance = distance;
             if (aimCameraTransform != null) aimCameraOffset = aimCameraTransform.localPosition;
+        }
+
+        // 새로 추가
+        private void OnDestroy()
+        {
+            shakeTween?.Kill();
+            if (Main == this) Main = null;
         }
 
         private void LateUpdate()
@@ -69,6 +89,27 @@ namespace PROJECT3D
             mouseDelta = mouseValue;
         }
 
+        // 새로 추가 : 카메라 흔들림 (큰 공격 · 날아감 등). strength = 흔들리는 최대 거리(m)
+        //  흔들리는 중에 더 센 요청만 새로 시작하고, 약한 요청은 무시한다 (작은 피격이 큰 흔들림을 끊지 않게)
+        //  히트스톱 / 일시정지 중에도 흔들리게 실제 시간으로 돈다
+        public void Shake(float duration, float strength)
+        {
+            if (duration <= 0f || strength <= 0f) return;
+            if (shakeTween != null && shakeTween.IsActive() && strength < shakeStrength) return;
+
+            shakeTween?.Kill();
+            shakeOffset = Vector3.zero;
+            shakeStrength = strength;
+            shakeTween = DOTween.Shake(() => shakeOffset, x => shakeOffset = x, duration,
+                    new Vector3(strength, strength, 0f), shakeVibrato, 90f, true) // 앞뒤(z)는 거의 안 보여서 흔들지 않는다
+                .SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    shakeOffset = Vector3.zero;
+                    shakeStrength = 0f;
+                });
+        }
+
         #endregion
 
         #region 내부 설정
@@ -88,13 +129,13 @@ namespace PROJECT3D
             float allowed = GetAllowedDistance(new Vector3(0f, 0f, -distance));
             if (allowed < currentDistance) currentDistance = allowed;
             else currentDistance = Mathf.MoveTowards(currentDistance, allowed, returnSpeed * Time.unscaledDeltaTime);
-            cameraTransform.localPosition = new Vector3(0f, 0f, -currentDistance);
+            cameraTransform.localPosition = new Vector3(0f, 0f, -currentDistance) + shakeOffset; // [변경] 흔들림 더하기
 
             // 조준 카메라도 막히면 같은 방향으로 당긴다 (조준은 정확해야 해서 바로 맞춘다)
             if (aimCameraTransform != null)
             {
                 float aimDistance = GetAllowedDistance(aimCameraOffset);
-                aimCameraTransform.localPosition = aimCameraOffset.normalized * aimDistance;
+                aimCameraTransform.localPosition = aimCameraOffset.normalized * aimDistance + shakeOffset; // [변경] 흔들림 더하기
             }
         }
 

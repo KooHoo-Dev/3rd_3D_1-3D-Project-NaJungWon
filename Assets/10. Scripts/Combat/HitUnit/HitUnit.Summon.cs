@@ -23,6 +23,10 @@ namespace PROJECT3D
         [Header("범위표시 (없으면 생략). delay 동안 진행도 0 → 1, 1이 되는 순간 첫 판정")]
         [SerializeField] private ArtilleryRangeIndicator warningSphere; // Prefab/RangeIndicator/ArtilleryRangeIndicator 연결 (프리팹 에셋이면 내 자식으로 생성)
                                                                         // 판정 구와 겹치는 표면(경사 / 장애물 위)에 그리고, 표면이 구 밖이면 구 중심 높이 허공에 원으로
+        [SerializeField] private Renderer warningDome; // 새로 추가 : 판정 구 모양 (자식 Sphere, ArtilleryDome 셰이더). 범위표시와 같이 켜고 끄며 반경 · 진행도를 맞춘다 (없으면 생략)
+
+        private static readonly int DomeFillId = Shader.PropertyToID("_Fill"); // 새로 추가
+        private MaterialPropertyBlock domeBlock;                                // 새로 추가 : 진행도를 머티리얼 복사 없이 넣는다
 
         private Vector3 followOffset;                                      // 주인과의 위치 차이 (월드 기준이라 주인이 돌아도 방향은 그대로)
         private HashSet<CombatEntity> hitTargets = new HashSet<CombatEntity>(); // 이미 맞힌 적 (hitOncePerTarget용)
@@ -39,6 +43,13 @@ namespace PROJECT3D
         protected override void Awake()
         {
             base.Awake();
+
+            // 새로 추가 : 판정 구 모양은 예고 중에만 보인다
+            if (warningDome != null)
+            {
+                domeBlock = new MaterialPropertyBlock();
+                warningDome.enabled = false;
+            }
 
             // [변경] RegionMaterialUtil.UseOwnMaterials(warningCircle) → 아래로 교체
             // 범위표시 : 프리팹 에셋을 연결했으면 내 자식으로 생성 (머티리얼 복사는 ArtilleryRangeIndicator가 한다)
@@ -167,6 +178,8 @@ namespace PROJECT3D
         // 반경은 판정 반경(currentHitRadius)과 같게, 진행도는 생기고 지난 시간 / delay. 첫 판정 뒤에는 끈다
         private void UpdateWarning()
         {
+            UpdateWarningDome(); // 새로 추가
+
             if (warningSphere == null) return;
 
             bool isWarning = timer < currentDelay;
@@ -176,6 +189,30 @@ namespace PROJECT3D
             // [변경] 반경(lossyScale로 되돌린 값) / FillProgress를 따로 넣던 것 → Show 한 번으로
             //        위치 = 구 중심, 반경 = 판정 반경 그대로(크기 보정은 ArtilleryRangeIndicator가 한다)
             warningSphere.Show(transform.position, currentHitRadius, timer / currentDelay);
+        }
+
+        // 새로 추가 : 판정 구 모양 (ArtilleryDome 셰이더)
+        //  - 예고 중에만 켠다 (첫 판정 순간 끔)
+        //  - 크기 = 판정 반경 × 2 (범위 증가가 적용된 반경. 부모 크기는 되돌린다)
+        //  - 진행도 = 범위표시와 같은 값 → 셰이더가 차오를수록 밝게, 끝나기 직전 맥동
+        private void UpdateWarningDome()
+        {
+            if (warningDome == null) return;
+
+            bool isWarning = timer < currentDelay;
+            if (warningDome.enabled != isWarning) warningDome.enabled = isWarning;
+            if (isWarning == false) return;
+
+            Transform dome = warningDome.transform;
+            Vector3 parentScale = dome.parent != null ? dome.parent.lossyScale : Vector3.one;
+            float diameter = currentHitRadius * 2f;
+            dome.localScale = new Vector3(diameter / Mathf.Max(parentScale.x, 0.0001f),
+                diameter / Mathf.Max(parentScale.y, 0.0001f),
+                diameter / Mathf.Max(parentScale.z, 0.0001f));
+
+            warningDome.GetPropertyBlock(domeBlock);
+            domeBlock.SetFloat(DomeFillId, Mathf.Clamp01(timer / currentDelay));
+            warningDome.SetPropertyBlock(domeBlock);
         }
 
         #endregion

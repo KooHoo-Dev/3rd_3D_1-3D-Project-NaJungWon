@@ -10,8 +10,8 @@ Shader "PROJECT3D/ArtilleryRangeIndicator"
     Properties
     {
         [NoScaleOffset] _CircleTex ("원 텍스처", 2D) = "white" {}
-        _Color ("기본 색 (차오르기 전)", Color) = (1, 0, 0, 1)
-        _FillColor ("차오르는 색", Color) = (1, 0.57, 0, 1)
+        _Color ("기본 색 (차오르기 전)", Color) = (1, 0.57, 0, 1) // [변경] 빨강 → 주황 (주황에서 빨강으로 차오른다)
+        _FillColor ("차오르는 색", Color) = (1, 0, 0, 1)          // [변경] 주황 → 빨강
         _BaseOpacity ("차오르기 전 바탕 불투명도", Range(0, 1)) = 0.1
         _FillOpacity ("차오른 곳 바탕 불투명도", Range(0, 1)) = 0.35
         _SideFade ("벽면 숨김 기준 (0 = 끔)", Range(0, 1)) = 0

@@ -36,8 +36,8 @@ Material:
     - _Fill: 0
     - _Radius: 1
     m_Colors:
-    - _Color: {r: 1, g: 0, b: 0, a: 1}
-    - _FillColor: {r: 1, g: 0.5694697, b: 0, a: 1}
+    - _Color: {r: 1, g: 0.5694697, b: 0, a: 1}
+    - _FillColor: {r: 1, g: 0, b: 0, a: 1}
     - _Center: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

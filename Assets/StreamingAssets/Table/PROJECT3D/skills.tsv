@@ -4,3 +4,4 @@ ID	Name	PrefabKey	IconKey	MaxHp	HealthRegeneration	Damage	Cooldown	Defense	Speed
 02	파이어 볼	PROJECT3D/Prefabs/Skill/Skill_FireBall	PROJECT3D/Sprites/Skill/Wizard_FireBall	0	0	50	10	0	0	0	0	0	0	0	0	0	0
 03	광역 마법	PROJECT3D/Prefabs/Skill/Skill_GroundBomb	PROJECT3D/Sprites/Skill/Wizard_Bomb	0	0	60	10	0	0	0	0	0	0	0	0	0	0
 04	처치 회복	PROJECT3D/Prefabs/Skill/Passive_KillHeal	""	0	0	0	0	0	0	0	0	0	0	0	0	0	적을 처치할 때마다 체력을 회복한다
+06	벽 생성	PROJECT3D/Prefabs/Skill/Skill_Wall	""	0	0	0	12	0	0	0	0	0	0	0	0	0	바닥에서 벽을 솟아오르게 한다. 돌진하는 적에게 부서진다.

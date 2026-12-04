@@ -33,7 +33,7 @@ namespace PROJECT3D
             if (preview == null) preview = Instantiate(previewPrefab);
 
             bool hasRay = MakeScreenCenterRay(out Ray ray); // 발사 때 쓸 Ray와 같은 방식 (지금 카메라)
-            preview.transform.position = FindGroundPoint(hasRay, ray, Owner.transform.forward);
+            preview.transform.position = FindGroundPoint(hasRay, ray, Owner.transform.forward, maxRange, groundMask); // [변경] 바닥 찾기를 UnitSkill로 옮김 (벽 생성 스킬과 같이 사용)
 
             float radius = ApplyRangeBonus(zonePrefab.HitRadius);          // 실제 판정 반경과 같게 (범위 증가 적용)
             preview.transform.localScale = Vector3.one * (radius * 2f);
@@ -57,7 +57,7 @@ namespace PROJECT3D
         protected override void Use(Vector3 aimDirection)
         {
             bool hasRay = TryGetScreenCenterRay(out Ray ray);                   // 사용한 순간 저장해 둔 Ray
-            Vector3 groundPoint = FindGroundPoint(hasRay, ray, aimDirection); // Ray를 받아서 (조준 중 예상 범위와 같은 계산)
+            Vector3 groundPoint = FindGroundPoint(hasRay, ray, aimDirection, maxRange, groundMask); // [변경] Ray를 받아서 (조준 중 예상 범위와 같은 계산). UnitSkill로 옮김
 
             // 몸을 시전 지점 쪽으로 돌린다 (수평만. 검기 스킬과 같은 방식)
             Vector3 flatDirection = groundPoint - Owner.transform.position;
@@ -69,38 +69,6 @@ namespace PROJECT3D
         }
 
         #endregion
-
-        #endregion
-
-        #region 내부 설정
-
-        // 화면 중앙 Ray로 바닥 지점 찾기 (위 1~3번)
-        // Ray를 매개변수로 받는다 (발사 = 저장한 Ray / 조준 중 예상 범위 = 지금 카메라 Ray)
-        private Vector3 FindGroundPoint(bool hasRay, Ray ray, Vector3 aimDirection)
-        {
-            Vector3 ownerPosition = Owner.transform.position;
-            Vector3 point;
-
-            if (hasRay)
-            {
-                point = ray.GetPoint(AimDistance);                                                     // 1. 안 닿으면 Ray 끝 점
-                if (Physics.Raycast(ray, out RaycastHit hit, AimDistance, groundMask)) point = hit.point; // 1. 바닥에 닿은 점
-            }
-            else
-            {
-                point = ownerPosition + aimDirection * maxRange; // 카메라가 없으면 받은 방향 최대 사거리
-            }
-
-            // 2. 사거리 밖이면 같은 방향 maxRange 지점으로 당긴다
-            Vector3 flat = point - ownerPosition;
-            flat.y = 0f;
-            if (flat.magnitude > maxRange) point = ownerPosition + flat.normalized * maxRange;
-
-            // 3. 그 칸의 바닥 높이 (맵 밖이면 내 발 높이)
-            Tile tile = MapGrid.Instance.Grid.GetTileOrNull(point);
-            point.y = (tile != null) ? tile.GroundHeight : ownerPosition.y;
-            return point;
-        }
 
         #endregion
     }

@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7139482056127384901
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7139482056127384902}
+  - component: {fileID: 7139482056127384903}
+  m_Layer: 0
+  m_Name: Skill_Wall
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7139482056127384902
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7139482056127384901}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7139482056127384903
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7139482056127384901}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fcb1d9216c044f04b9998cd0847b200e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.WallSkill
+  mainStat: 3
+  damageRatio: 0.8
+  animationSlot: 3
+  useAnimationTiming: 1
+  animationTiming: 0.5
+  attackDelay: 0
+  drawRangeGizmo: 1
+  rangeGizmoColor: {r: 0, g: 1, b: 1, a: 1}
+  aimDistance: 100
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 3072
+  aimEnemyDistance: 40
+  isAimSkill: 1
+  wallPrefab: {fileID: 4821736150293847564, guid: 97d2e38aaad74dc997bd47b4fdafc3bd, type: 3}
+  maxRange: 12
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 1024
+  wallDuration: 8
+  yawOffset: 0
+  previewPrefab: {fileID: 5930184726351048801, guid: 215943b2603942699cbab63afefdbba7, type: 3}

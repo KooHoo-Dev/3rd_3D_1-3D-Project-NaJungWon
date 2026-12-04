@@ -151,6 +151,38 @@ namespace PROJECT3D
             return true;
         }
 
+        // [변경] GroundBombSkill에서 옮김 (벽 생성 스킬과 같이 사용). 사거리 / 바닥 레이어를 매개변수로
+        // 화면 중앙 Ray로 바닥 지점 찾기
+        //      1. 화면 중앙 Ray가 바닥(groundMask)에 닿으면 그 점, 안 닿으면(하늘) Ray 끝 점
+        //      2. 그 점이 플레이어에서 maxRange(수평 거리)보다 멀면 → 같은 방향 maxRange 지점으로 당긴다
+        //      3. 높이는 MapGrid 칸의 바닥 높이(GroundHeight) → 당겨온 점이 공중이어도 바닥에 생성
+        // Ray를 매개변수로 받는다 (발사 = 저장한 Ray / 조준 중 예상 범위 = 지금 카메라 Ray)
+        protected Vector3 FindGroundPoint(bool hasRay, Ray ray, Vector3 aimDirection, float maxRange, LayerMask groundMask)
+        {
+            Vector3 ownerPosition = Owner.transform.position;
+            Vector3 point;
+
+            if (hasRay)
+            {
+                point = ray.GetPoint(AimDistance);                                                     // 1. 안 닿으면 Ray 끝 점
+                if (Physics.Raycast(ray, out RaycastHit hit, AimDistance, groundMask)) point = hit.point; // 1. 바닥에 닿은 점
+            }
+            else
+            {
+                point = ownerPosition + aimDirection * maxRange; // 카메라가 없으면 받은 방향 최대 사거리
+            }
+
+            // 2. 사거리 밖이면 같은 방향 maxRange 지점으로 당긴다
+            Vector3 flat = point - ownerPosition;
+            flat.y = 0f;
+            if (flat.magnitude > maxRange) point = ownerPosition + flat.normalized * maxRange;
+
+            // 3. 그 칸의 바닥 높이 (맵 밖이면 내 발 높이)
+            Tile tile = MapGrid.Instance.Grid.GetTileOrNull(point);
+            point.y = (tile != null) ? tile.GroundHeight : ownerPosition.y;
+            return point;
+        }
+
         #endregion
 
         #endregion

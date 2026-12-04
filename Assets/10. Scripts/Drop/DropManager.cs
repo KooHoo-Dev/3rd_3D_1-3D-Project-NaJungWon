@@ -67,8 +67,12 @@ namespace PROJECT3D
             Pickup pickup = ObjectPoolManager.Instance.GetObjectOrNull(prefab.gameObject) as Pickup;
             if (pickup == null) return null;
 
+            // [변경] 바닥 + spawnHeight보다 낮으면(지상몹 발밑 · 땅속 출현 중) 그 높이로 올려서 생성 → 구슬이 땅에 박히지 않게
+            float landY = GetLandY(position);
+            if (position.y < landY) position.y = landY;
+
             pickup.transform.position = position;
-            pickup.Init(value, GetLandY(position));
+            pickup.Init(value, landY);
             pickup.gameObject.SetActive(true);
             return pickup;
         }
@@ -173,16 +177,14 @@ namespace PROJECT3D
         }
         // ===== 새로 추가 끝 =====
 
-        // 떨어질 높이 = 이 칸의 바닥 높이 + spawnHeight
-        // 지금 위치보다 낮을 때만 떨어지고, 맵 밖이면 그대로
+        // 떨어질 높이 = 이 칸의 바닥 높이 + spawnHeight (맵 밖이면 그대로)
+        // [변경] 지금 위치보다 높아도 그 높이를 돌려준다 (전에는 지금 위치를 돌려줘서 발밑에서 죽은 지상몹의 구슬이 바닥 높이에 박혔다)
         private float GetLandY(Vector3 position)
         {
             Tile tile = MapGrid.Instance.Grid.GetTileOrNull(position);
             if (tile == null) return position.y;
 
-            float landY = tile.GroundHeight + spawnHeight;
-            if (landY < position.y) return landY;
-            return position.y;
+            return tile.GroundHeight + spawnHeight;
         }
 
         #endregion

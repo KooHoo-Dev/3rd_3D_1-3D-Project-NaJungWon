@@ -136,6 +136,7 @@ namespace PROJECT3D
         public override void Knockback(Vector3 direction, float distance, float duration, float upSpeed)
         {
             if (Stat.IsDead) return;
+            if (Controller != null && Controller.IsUnstoppable) return; // 새로 추가 : 돌진 중 등은 넉백 무시
             float pushDistance = distance * (1f - Resist);
             if (pushDistance <= 0.01f) return;
             Push.Start(direction, pushDistance, duration);

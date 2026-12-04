@@ -41,6 +41,7 @@ namespace PROJECT3D
         protected bool     IsMoving      { get; set; }         // 추격 중인지 여부
         protected Vector3  LookDirection { get; set; }         // 바라볼 수평 방향 (Vector3.zero면 회전 안 함)
         protected virtual float MoveSpeed => Enemy.Unit.Speed * Enemy.Status.SpeedRate; // 이동 속도 (돌진 몹 등은 재정의) // [변경] 둔화 배율
+        public    virtual bool  IsUnstoppable => false; // 새로 추가 : 넉백 · 지형 밀어내기를 받지 않는 중인지 (돌진 중 등. 재정의)
 
         // 내부 설정 : 참조
         private MapGrid   MapGrid => MapGrid.Instance;                 // 이동 가능 / 높이 판정
@@ -288,10 +289,23 @@ namespace PROJECT3D
             if (Enemy.Status.CanMove == false) return false; // 새로 추가 : 속박 중이면 한 걸음도 안 간다 (돌진도 끊긴다)
 
             Vector3 step = move.normalized * (MoveSpeed * deltaTime);
-            if (CanMoveTo(transform.position + step) == false) return false;
 
-            transform.position += step;
-            return true;
+            // [변경] 한 번에 옮기던 것 → 칸 크기의 0.4배 이하 조각으로 나눠 조각마다 검사
+            //  빠른 돌진(20m/s)은 프레임이 튀면(0.05초 이상) 한 걸음이 1칸을 넘어, CanMove가 "두 칸 건너뛰기"로 보고 막아 돌진이 끊겼다
+            //  막히면 그 직전 조각까지만 간다 (한 조각도 못 가면 false)
+            float maxPiece = MapGrid.Grid.CellSize * 0.4f;
+            int pieceCount = Mathf.Max(1, Mathf.CeilToInt(step.magnitude / maxPiece));
+            Vector3 piece = step / pieceCount;
+
+            bool moved = false;
+            for (int i = 0; i < pieceCount; i++)
+            {
+                Vector3 next = transform.position + piece;
+                if (CanMoveTo(next) == false) break;
+                transform.position = next;
+                moved = true;
+            }
+            return moved;
         }
 
         // 흐름장에서 지금 서 있는 칸의 추격 방향을 가져오기

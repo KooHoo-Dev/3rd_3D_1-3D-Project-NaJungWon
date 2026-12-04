@@ -14,7 +14,7 @@ namespace PROJECT3D
     public class FadeTarget : MonoBehaviour
     {
         // [변경] 디더(_OccluderFade)를 지원하는 셰이더 : EnvLit + 지형(WorldTerrain. 절벽이 Obstacle로 쓴다)
-        private static readonly string[] DitherShaderNames = { "PROJECT3D/EnvLit", "PROJECT3D/WorldTerrain" };
+        private static readonly string[] DitherShaderNames = { "PROJECT3D/EnvLit", "PROJECT3D/WorldTerrain", "PROJECT3D/EnvToonOutline", "PROJECT3D/EnvToonVegetation" }; // [변경] TFF 나무 · 잎 디더 복사본 추가
         private static readonly int FadeId = Shader.PropertyToID("_OccluderFade");
 
         [Header("투명 설정")]

@@ -12,7 +12,8 @@ namespace PROJECT3D
     //     - 셰이더마다 속성 이름이 달라서(URP Lit / Polyart 셰이더그래프 / Standard) 후보 이름을 순서대로 찾아 옮긴다
     //       옮기는 것 : 메인 텍스처(+타일링) · 색 · 노멀 · 알파 클립 · 부드러움 · 금속
     //     - 이미 만든 복사본이 있으면 다시 쓴다 (다시 만들려면 Material/Env의 그 파일을 지우고 실행)
-    //  3. 풀 · 잎 · 빌보드 · TFF 셰이더는 건너뛰고 로그에 목록만 남긴다 (C5 Env_Foliage에서 통일)
+    //  3. 풀 · 잎 · 빌보드 셰이더는 건너뛰고 로그에 목록만 남긴다 (C5 Env_Foliage에서 통일)
+    //     [변경] TFF 나무 · 잎(외곽선 / 식물) → 디더 복사본 셰이더(EnvToonOutline / EnvToonVegetation)로 셰이더만 바꾼 복사본, 소나무 줄기(Trunk) → EnvLit
     //     → 이런 렌더러는 FadeTarget이 디더 대신 "그림자만 남기고 숨기기"로 처리한다
     //  - DragonNestMapBuilder가 맵을 만든 끝에 자동으로 부른다. 이미 만든 맵은 메뉴로 실행
     public static class EnvMaterialMapBuilder
@@ -33,6 +34,17 @@ namespace PROJECT3D
 
         // 새로 추가 : 셰이더에 디더가 이미 있어서 바꾸지 않는 셰이더 (지형 : 월드 좌표 · 세 방향 투영이라 EnvLit으로 바꾸면 텍스처가 사라진다)
         private static readonly string[] KeepShaderNames = { "PROJECT3D/WorldTerrain" };
+
+        // 새로 추가 : EnvLit 대신 디더를 넣은 복사본 셰이더로 바꾸는 셰이더 (원본 → 복사본. 속성 이름이 같아서 셰이더만 바꾼다)
+        //  TFF 나무 · 잎 : 툰 램프 · 외곽선 · 바람이 있어서 EnvLit으로 바꾸면 모양이 달라진다
+        private static readonly Dictionary<string, string> DitherCopyShaders = new Dictionary<string, string>
+        {
+            { "Toon/TFF_CustomToonOutline",    "PROJECT3D/EnvToonOutline" },
+            { "Toon/TFF_CustomToonVegetation", "PROJECT3D/EnvToonVegetation" },
+        };
+
+        // 새로 추가 : SkipShaderWords에 걸려도 EnvLit으로 바꾸는 셰이더 (소나무 줄기 : 바람 흔들림만 빠지고 모양은 같다)
+        private static readonly string[] ForceEnvShaderWords = { "Trunk" };
 
         private const float DefaultSmoothness = 0.2f; // 부드러움 값이 없는 셰이더(셰이더그래프 ORM 맵 등)는 거칠게 (URP 기본 0.5는 번들거림)
 
@@ -151,11 +163,27 @@ namespace PROJECT3D
 
             string shaderName = source.shader.name;
             if (System.Array.IndexOf(KeepShaderNames, shaderName) != -1) return source; // 새로 추가 : 디더가 있는 자체 셰이더는 그대로
-            for (int i = 0; i < SkipShaderWords.Length; i++)
+            if (DitherCopyShaders.ContainsValue(shaderName)) return source;             // 새로 추가 : 이미 디더 복사본 셰이더
+
+            // 새로 추가 : 디더 복사본 셰이더가 있으면 그 셰이더로 (셰이더를 못 찾으면 건너뜀)
+            Shader copyShader = null;
+            if (DitherCopyShaders.TryGetValue(shaderName, out string copyShaderName))
             {
-                if (shaderName.Contains(SkipShaderWords[i]) == false) continue;
-                skipped.Add($"{shaderName} ({source.name})");
-                return null;
+                copyShader = Shader.Find(copyShaderName);
+                if (copyShader == null)
+                {
+                    skipped.Add($"{shaderName} ({source.name}, {copyShaderName} 셰이더 없음)");
+                    return null;
+                }
+            }
+            else if (ContainsAny(shaderName, ForceEnvShaderWords) == false) // [변경] 줄기 등은 건너뛰지 않음
+            {
+                for (int i = 0; i < SkipShaderWords.Length; i++)
+                {
+                    if (shaderName.Contains(SkipShaderWords[i]) == false) continue;
+                    skipped.Add($"{shaderName} ({source.name})");
+                    return null;
+                }
             }
 
             // 씬에만 있는 머티리얼(에셋 파일이 없는 것)은 복사본 이름을 정할 수 없어서 건너뛴다
@@ -170,8 +198,17 @@ namespace PROJECT3D
             Material envMaterial = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (envMaterial == null)
             {
-                envMaterial = new Material(envShader) { name = source.name + "_Env" };
-                CopyProperties(source, envMaterial);
+                if (copyShader != null)
+                {
+                    // [변경] 디더 복사본 셰이더 : 원본 머티리얼을 그대로 복사하고 셰이더만 바꾼다 (속성 이름 같음)
+                    envMaterial = new Material(source) { name = source.name + "_Env" };
+                    envMaterial.shader = copyShader;
+                }
+                else
+                {
+                    envMaterial = new Material(envShader) { name = source.name + "_Env" };
+                    CopyProperties(source, envMaterial);
+                }
                 AssetDatabase.CreateAsset(envMaterial, path);
             }
 
@@ -236,6 +273,16 @@ namespace PROJECT3D
                 if (material.HasTexture(names[i]) && material.GetTexture(names[i]) != null) return names[i];
             }
             return null;
+        }
+
+        // 새로 추가 : text에 words 중 하나라도 들어 있는지
+        private static bool ContainsAny(string text, string[] words)
+        {
+            for (int i = 0; i < words.Length; i++)
+            {
+                if (text.Contains(words[i])) return true;
+            }
+            return false;
         }
 
         // 셰이더에 있는 첫 후보

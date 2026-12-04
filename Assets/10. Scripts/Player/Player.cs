@@ -94,6 +94,7 @@ namespace PROJECT3D
         {
             unitDef = def;
             GameObject body = Instantiate(def.UnitBody, BodyPivot); // [변경] 피격 연출에 넘기려고 변수로
+            SetBodyLayer(body); // 새로 추가 : 범위표시가 몸 위에 안 그려지게
 
             // 피격 시 모델이 빨갛게 물드는 연출 (프리팹에 HitFlash가 있을 때만)
             hitFlash = GetComponent<HitFlash>();
@@ -204,6 +205,27 @@ namespace PROJECT3D
         {
             Debug.Log($"[Player] {name} 사망");
             OnDead?.Invoke();
+        }
+
+        // 새로 추가 : 모델의 렌더러를 Player 레이어로 옮긴다
+        //  URP 렌더러의 Render Objects(RangeIndicatorExclude)가 Player 레이어를 스텐실로 표시 → 범위표시가 그 픽셀을 건너뛴다
+        //  렌더러가 달린 오브젝트만 바꾼다 (모델에는 콜라이더가 없어 충돌 / 레이캐스트에는 영향 없음)
+        //  레이어를 바꾸면 Rendering Layer는 자동으로 안 따라가므로 DecalGroundLayer 규칙으로 다시 맞춘다
+        private static void SetBodyLayer(GameObject body)
+        {
+            int layer = LayerMask.NameToLayer("Player");
+            if (layer < 0)
+            {
+                Debug.LogWarning("[Player] Player 레이어가 없어 범위표시가 몸 위에 그려질 수 있습니다 (Tags and Layers 13번)");
+                return;
+            }
+
+            Renderer[] renderers = body.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                renderers[i].gameObject.layer = layer;
+                DecalGroundLayer.Apply(renderers[i]);
+            }
         }
 
         #endregion

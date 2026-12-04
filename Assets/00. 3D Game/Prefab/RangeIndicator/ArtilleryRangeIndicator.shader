@@ -35,6 +35,14 @@ Shader "PROJECT3D/ArtilleryRangeIndicator"
             ZTest Always
             Cull Front
 
+            // 새로 추가 : 스텐실 비트 8이 켜진 픽셀(Player 레이어 몸)은 건너뛴다 (RangeIndicatorExclude.shader 참고)
+            Stencil
+            {
+                Ref 0
+                ReadMask 8
+                Comp Equal
+            }
+
             HLSLPROGRAM
             #pragma vertex RangeVert
             #pragma fragment Frag

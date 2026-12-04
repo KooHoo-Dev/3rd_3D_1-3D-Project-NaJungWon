@@ -18,7 +18,7 @@ TagManager:
   - Ground
   - Obstacle
   - Enemy
-  - 
+  - Player
   - 
   - 
   - 
@@ -55,3 +55,4 @@ TagManager:
   - Ground
   - Obstacle
   - Enemy
+  - Player

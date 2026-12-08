@@ -1,7 +1,26 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PROJECT3D
 {
+    // 새로 추가 : 추가 피격 부위 하나 (원통). 보스처럼 몸이 큰 개체가 머리 / 꼬리 / 날개 등을 따로 잡을 때 쓴다
+    //  pivot = 본(bone) 아래에 둔 빈 오브젝트. 위치 · 회전을 그대로 따라간다
+    //  원통 방향은 pivot을 직접 돌려서 맞춘다 (원통 축 = pivot의 위쪽(Y) 축)
+    //  (본은 몸의 자식이라 몸이 돌면 같이 돈다. 몸통 = 위의 대표 원통이 따로 몸 정면 방향을 쓴다)
+    [Serializable]
+    public class HurtVolume
+    {
+        public Transform pivot;            // 원통 중심 + 회전. 없으면 개체 위치 · 몸 정면 방향
+        public float     radius = 0.5f;    // 원통 반경
+        public float     halfHeight = 1f;  // 원통 절반 높이 (pivot의 위쪽(Y) 축 방향)
+
+        public Vector3 GetCenter(Transform owner) => pivot != null ? pivot.position : owner.position;
+
+        public Quaternion GetRotation(Transform owner) =>
+            pivot != null ? pivot.rotation : Quaternion.Euler(0f, owner.eulerAngles.y, 0f);
+    }
+
     // # CombatEntity - 전투에 참여하는 모든 개체의 공통 부모(추상 클래스)
     // - Player 개체와 Enemy 개체로 구성되며, 원활한 개발을 위해 Dummy 개체도 포함된다
     // - 개발 서순
@@ -21,6 +40,13 @@ namespace PROJECT3D
         [SerializeField] private Vector3 hurtTilt = Vector3.zero;    // 새로 추가 : 원통 기울기 (도, 몸 기준. x = 앞뒤로 숙임, z = 좌우로 기울임)
         [SerializeField] private Color hurtGizmoColor = Color.red;   // 씬 화면에 그릴 색
         [field: SerializeField] public Transform HitPivot { get; private set; }
+
+        // 새로 추가 : 추가 피격 부위. 비어 있으면(일반몹) 위의 원통 하나로 지금과 똑같이 판정한다
+        //  위의 원통 = 0번(대표 부위, 몸통). HitCenter / HurtRadius 등은 계속 0번 기준
+        [Header("추가 피격 부위 (보스 등)")]
+        [SerializeField] private List<HurtVolume> extraHurtVolumes = new List<HurtVolume>();
+
+        public int HurtVolumeCount => 1 + extraHurtVolumes.Count; // 대표 부위 + 추가 부위
 
         public float HurtRadius => hurtRadius;
         public float HurtHalfHeight => hurtHalfHeight;
@@ -51,9 +77,14 @@ namespace PROJECT3D
         protected virtual void OnDrawGizmos()
         {
             Gizmos.color = hurtGizmoColor;
-            Gizmos.matrix = Matrix4x4.TRS(HitCenter, HurtRotation, Vector3.one); // [변경] 원통 회전(정면 방향 + 기울기) 반영
-            HitGizmo.DrawCylinder(Vector3.zero, hurtRadius, hurtHalfHeight);
-            Gizmos.matrix = Matrix4x4.identity; // 새로 추가 : 다른 Gizmo에 영향 없게 되돌린다
+            // [변경] 대표 부위 + 추가 부위를 전부 그린다
+            for (int i = 0; i < HurtVolumeCount; i++)
+            {
+                if (TryGetHurtVolume(i, out Vector3 center, out Quaternion rotation, out float radius, out float halfHeight) == false) continue;
+                Gizmos.matrix = Matrix4x4.TRS(center, rotation, Vector3.one); // 원통 회전(정면 방향 + 기울기) 반영
+                HitGizmo.DrawCylinder(Vector3.zero, radius, halfHeight);
+            }
+            Gizmos.matrix = Matrix4x4.identity; // 다른 Gizmo에 영향 없게 되돌린다
         }
 
         #endregion
@@ -128,14 +159,64 @@ namespace PROJECT3D
 
         // rotation = 공격 범위의 회전, depth = 앞뒤 절반 두께 (둘 다 Cube만 사용)
         // 공격 모양(info)에 따라 셋 중 하나로 검사한다. 계산은 모양마다 아래 함수에 나눠 둠
+        // [변경] 피격 부위를 전부 돌면서 하나라도 닿으면 맞은 것 (일반몹은 부위 1개라 예전과 같다)
         public bool IsHitBy(Vector3 center, float radius, HitShape info, float height, Quaternion rotation, float depth)
         {
-            Vector3 toMe = HitCenter - center; // 공격 중심 → 내 원통 중심
-            Quaternion hurtRotation = HurtRotation;
+            for (int i = 0; i < HurtVolumeCount; i++)
+            {
+                if (TryGetHurtVolume(i, out Vector3 hurtCenter, out Quaternion hurtRotation, out float hurtR, out float hurtH) == false) continue;
 
-            if (info == HitShape.Cube) return IsHitByCube(toMe, radius, height, depth, rotation, hurtRotation);
-            if (info == HitShape.Column) return IsHitByColumn(toMe, radius, height, hurtRotation);
-            return IsHitBySphere(toMe, radius, hurtRotation);
+                Vector3 toMe = hurtCenter - center; // 공격 중심 → 이 부위 원통 중심
+
+                bool isHit;
+                if (info == HitShape.Cube) isHit = IsHitByCube(toMe, radius, height, depth, rotation, hurtRotation, hurtR, hurtH);
+                else if (info == HitShape.Column) isHit = IsHitByColumn(toMe, radius, height, hurtRotation, hurtR, hurtH);
+                else isHit = IsHitBySphere(toMe, radius, hurtRotation, hurtR, hurtH);
+
+                if (isHit) return true;
+            }
+            return false;
+        }
+
+        // 새로 추가 : index번 피격 부위의 원통 정보. 0 = 대표 부위(위의 hurtRadius 등), 1~ = 추가 부위
+        public bool TryGetHurtVolume(int index, out Vector3 center, out Quaternion rotation, out float radius, out float halfHeight)
+        {
+            if (index == 0)
+            {
+                center = HitCenter;
+                rotation = HurtRotation;
+                radius = hurtRadius;
+                halfHeight = hurtHalfHeight;
+                return true;
+            }
+
+            HurtVolume volume = extraHurtVolumes[index - 1];
+            if (volume == null)
+            {
+                center = Vector3.zero; rotation = Quaternion.identity; radius = 0f; halfHeight = 0f;
+                return false;
+            }
+
+            center = volume.GetCenter(transform);
+            rotation = volume.GetRotation(transform);
+            radius = volume.radius;
+            halfHeight = volume.halfHeight;
+            return true;
+        }
+
+        // 새로 추가 : 개체 위치(피벗)에서 가장 먼 피격 부위 끝까지의 거리 (EnemyRegistry 후보 검색 여유분)
+        //  부위 중심까지 거리 + 원통 중심 → 가장 먼 모서리(√(반경² + 절반높이²))
+        public float GetHitReach()
+        {
+            float reach = 0f;
+            for (int i = 0; i < HurtVolumeCount; i++)
+            {
+                if (TryGetHurtVolume(i, out Vector3 center, out _, out float radius, out float halfHeight) == false) continue;
+                float offset = (center - transform.position).magnitude;
+                float corner = Mathf.Sqrt(radius * radius + halfHeight * halfHeight);
+                reach = Mathf.Max(reach, offset + corner);
+            }
+            return reach;
         }
 
         // 사각형 공격 : 공격 상자와 내 피격 원통을 감싼 상자(OBB)가 겹치는지 (분리축 검사)
@@ -143,10 +224,11 @@ namespace PROJECT3D
         //  공격 상자 절반 크기 : x(좌우) = 반경, y(위아래) = 높이, z(앞뒤) = 두께
         //  내 상자 절반 크기 : 원통 반경 / 절반 높이 / 원통 반경 (회전 = 정면 방향 + 기울기)
         //  (모서리끼리 비스듬히 닿는 축 9개는 생략 → 모서리 근처에서 아주 조금 넉넉하게 맞을 수 있다)
-        private bool IsHitByCube(Vector3 toMe, float radius, float height, float depth, Quaternion rotation, Quaternion hurtRotation)
+        // [변경] 원통 반경 / 절반 높이를 필드 대신 매개변수로 받는다 (부위마다 다르게)
+        private static bool IsHitByCube(Vector3 toMe, float radius, float height, float depth, Quaternion rotation, Quaternion hurtRotation, float hurtR, float hurtH)
         {
             Vector3 attackHalf = new Vector3(radius, height, depth);
-            Vector3 hurtHalf = new Vector3(hurtRadius, hurtHalfHeight, hurtRadius);
+            Vector3 hurtHalf = new Vector3(hurtR, hurtH, hurtR);
             if (IsSeparated(rotation * Vector3.right, toMe, rotation, attackHalf, hurtRotation, hurtHalf)) return false;
             if (IsSeparated(rotation * Vector3.up, toMe, rotation, attackHalf, hurtRotation, hurtHalf)) return false;
             if (IsSeparated(rotation * Vector3.forward, toMe, rotation, attackHalf, hurtRotation, hurtHalf)) return false;
@@ -157,14 +239,14 @@ namespace PROJECT3D
         }
 
         // 구 공격 : 공격 중심을 내 원통 기준 좌표로 바꿔서, 원통 바깥으로 나간 거리를 공격 반경과 비교 (원통이 기울어도 맞게)
-        private bool IsHitBySphere(Vector3 toMe, float radius, Quaternion hurtRotation)
+        private static bool IsHitBySphere(Vector3 toMe, float radius, Quaternion hurtRotation, float hurtR, float hurtH)
         {
             Vector3 local = Quaternion.Inverse(hurtRotation) * toMe;
             float dy = Mathf.Abs(local.y);                          // 원통 축 방향 거리 (높이차)
             float dxz = new Vector2(local.x, local.z).magnitude;    // 원통 축에서 떨어진 거리
 
-            float outXZ = Mathf.Max(0f, dxz - hurtRadius);     // 원통 옆면 바깥으로 나간 거리
-            float outY = Mathf.Max(0f, dy - hurtHalfHeight);   // 원통 위/아래 바깥으로 나간 거리
+            float outXZ = Mathf.Max(0f, dxz - hurtR);     // 원통 옆면 바깥으로 나간 거리
+            float outY = Mathf.Max(0f, dy - hurtH);       // 원통 위/아래 바깥으로 나간 거리
             return outXZ * outXZ + outY * outY <= radius * radius;
         }
 
@@ -174,19 +256,19 @@ namespace PROJECT3D
         //  2. 바닥 평면 : 위에서 내려다본 내 원통 축(선분)과 기둥 중심 사이 가장 가까운 거리 ≤ 기둥 반경 + 내 반경
         //  세운 원통(기울기 0)이면 예전 계산과 똑같고, 눕힌 원통은 위에서 볼 때 머리 · 꼬리 끝 모서리만 조금 둥글게 본다
         //  toMe = 기둥 중심 → 내 원통 중심, columnHalfHeight = 기둥 절반 높이
-        private bool IsHitByColumn(Vector3 toMe, float columnRadius, float columnHalfHeight, Quaternion hurtRotation)
+        private static bool IsHitByColumn(Vector3 toMe, float columnRadius, float columnHalfHeight, Quaternion hurtRotation, float hurtR, float hurtH)
         {
             Vector3 axis = hurtRotation * Vector3.up; // 내 원통 축 방향 (길이 1)
 
             // 1. 높이 겹침
             float upAmount = Mathf.Abs(axis.y);                        // 축이 위를 향한 정도 (세움 = 1, 눕힘 = 0)
             float sideAmount = Mathf.Sqrt(1f - upAmount * upAmount);   // 축이 옆으로 누운 정도
-            float myHalfHeight = upAmount * hurtHalfHeight + sideAmount * hurtRadius; // 내 원통이 세로로 차지하는 절반 높이
+            float myHalfHeight = upAmount * hurtH + sideAmount * hurtR; // 내 원통이 세로로 차지하는 절반 높이
             if (Mathf.Abs(toMe.y) > columnHalfHeight + myHalfHeight) return false;
 
             // 2. 바닥 평면 거리 (위에서 내려다본 모양)
             Vector2 center = new Vector2(toMe.x, toMe.z);                     // 기둥 중심 → 내 원통 중심
-            Vector2 halfAxis = new Vector2(axis.x, axis.z) * hurtHalfHeight;  // 위에서 본 내 축 선분의 절반 (세운 원통이면 0)
+            Vector2 halfAxis = new Vector2(axis.x, axis.z) * hurtH;  // 위에서 본 내 축 선분의 절반 (세운 원통이면 0)
 
             // 내 축 선분(center - halfAxis ~ center + halfAxis) 위에서 기둥 중심(원점)과 가장 가까운 점
             float t = 0f;
@@ -195,7 +277,7 @@ namespace PROJECT3D
                 t = Mathf.Clamp(-Vector2.Dot(center, halfAxis) / lengthSqr, -1f, 1f);
             Vector2 closest = center + halfAxis * t;
 
-            float reach = columnRadius + hurtRadius;
+            float reach = columnRadius + hurtR;
             return closest.sqrMagnitude <= reach * reach;
         }
 

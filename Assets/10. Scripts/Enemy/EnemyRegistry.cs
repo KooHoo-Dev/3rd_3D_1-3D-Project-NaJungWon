@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace PROJECT3D
@@ -50,10 +50,9 @@ namespace PROJECT3D
             GetOrCreateCell(enemy.RegistryCell).Add(enemy);
             Count++;
 
-            // 피벗 → 원통 중심 거리 + 원통 중심 → 가장 먼 모서리 거리(√(반경² + 절반높이²))
-            float offset = (enemy.HitCenter - enemy.transform.position).magnitude;
-            float corner = Mathf.Sqrt(enemy.HurtRadius * enemy.HurtRadius + enemy.HurtHalfHeight * enemy.HurtHalfHeight);
-            if (offset + corner > maxHitReach) maxHitReach = offset + corner;
+            // [변경] 피벗 → 가장 먼 피격 부위 끝까지 거리 (추가 피격 부위까지 포함)
+            float reach = enemy.GetHitReach();
+            if (reach > maxHitReach) maxHitReach = reach;
         }
 
         // 몹이 사라질 때(OnDisable) 명부에서 뺀다

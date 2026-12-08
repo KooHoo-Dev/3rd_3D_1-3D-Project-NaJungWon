@@ -120,6 +120,7 @@ namespace PROJECT3D
             if (Stat.IsDead) return; // 이미 죽었으면 무시
             //Debug.Log($"[Enemy]: {combatEvent.Receiver.GameObject.name}가 {combatEvent.Sender.GameObject.name}에게 {combatEvent.Damage}를 입음!");
             int damage = CalculateFinalDamage(combatEvent.Damage); // 받는 쪽 보정 // [변경] 방어력 공식 (CombatEntity)
+            damage = LimitDamage(damage); // 새로 추가 : 보스 체력 잠금 (일반 몹은 그대로)
             combatEvent.FinalDamage = damage; // 새로 추가 : 데미지 숫자가 실제 피해를 보여 주게
             bool isDead = Stat.ApplyDamage(damage); // [변경]
             hitEffect.Play(combatEvent.HitPosition, isDead == false); // [변경] 깜빡임은 항상, 움찔은 살아 있을 때만
@@ -130,6 +131,9 @@ namespace PROJECT3D
         {
 
         }
+
+        // 새로 추가 : 이번에 실제로 깎을 데미지를 자식이 줄일 수 있게 (보스 : 페이즈 경계에서 체력 멈추기)
+        protected virtual int LimitDamage(int damage) => damage;
 
         // 새로 추가 : 몹은 수평으로만 밀린다 (위로 날지 않음). 저항만큼 거리 감소 (Resist 1 = 안 밀림)
         //  시간은 그대로 두고 거리만 줄인다 → 저항이 높을수록 천천히 조금 밀린다
@@ -165,7 +169,17 @@ namespace PROJECT3D
         #region 내부 설정
 
         // 사망 처리
-        private void Die(Player killer)
+        // [변경] private → protected virtual (보스는 사망 모션이 끝난 뒤에 풀로 돌아간다)
+        protected virtual void Die(Player killer)
+        {
+            GiveDeathResult(killer); // [변경] 아래 내용을 함수로 분리 (보스도 같이 쓴다)
+
+            Controller.StartDead();
+            ReturnToPool();
+        }
+
+        // 새로 추가 : 사망 연출 · 사망 효과 · 킬 / 골드 · 사망 알림 (Die에 있던 내용 그대로)
+        protected void GiveDeathResult(Player killer)
         {
             if (deathParticle != null) ObjectPoolManager.PlayEffect(deathParticle, transform.position);
             foreach (EnemyDeath effect in deathEffects) effect.Apply();
@@ -174,9 +188,6 @@ namespace PROJECT3D
             killer.AddKill();
             killer.AddGold(Gold);
             OnAnyDied?.Invoke(this); // 풀로 돌아가기 전에 알린다 (경험치 구슬 소환)
-
-            Controller.StartDead();
-            ReturnToPool();
         }
 
         #endregion

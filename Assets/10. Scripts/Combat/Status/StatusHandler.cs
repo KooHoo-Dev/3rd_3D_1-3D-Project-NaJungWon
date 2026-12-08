@@ -61,6 +61,10 @@ namespace PROJECT3D
         private float ccImmuneTimer;
         private bool wasCrowdControlled; // 지난 계산 때 기절 · 속박 중이었는지 (끝나는 순간을 알기 위해)
 
+        // 새로 추가 : 기절 · 속박을 아예 안 받는다 (보스. BossController가 켠다). 둔화 · 방어력 감소는 받는다
+        //  Clear에서 지우지 않는다 (설정값)
+        public bool IgnoreCc { get; set; }
+
         #region 외부 설정
 
         // 상태이상 걸기
@@ -73,6 +77,7 @@ namespace PROJECT3D
             duration *= DurationRate;
             if (duration <= 0f || count <= 0) return;
             if (IsCcImmune && (type == StatusType.Stun || type == StatusType.Root)) return; // 새로 추가 : 연속 CC 면역
+            if (IgnoreCc && (type == StatusType.Stun || type == StatusType.Root)) return;   // 새로 추가 : 보스는 기절 · 속박 무시 (대신 경직)
 
             StatusEntry entry = FindOrNull(key, type);
             if (entry == null)

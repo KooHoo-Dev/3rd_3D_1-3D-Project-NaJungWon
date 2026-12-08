@@ -1,0 +1,823 @@
+fileFormatVersion: 2
+guid: b48d9afa3d66cb8409d6a0096bb1273c
+ModelImporter:
+  serializedVersion: 24501
+  internalIDToNameTable:
+  - first:
+      1: 100000
+    second: //RootNode
+  - first:
+      1: 100002
+    second: OceanDragon_
+  - first:
+      1: 100004
+    second: OceanDragon_ Head
+  - first:
+      1: 100006
+    second: OceanDragon_ L Calf
+  - first:
+      1: 100008
+    second: OceanDragon_ L Clavicle
+  - first:
+      1: 100010
+    second: OceanDragon_ L Finger0
+  - first:
+      1: 100012
+    second: OceanDragon_ L Finger01
+  - first:
+      1: 100014
+    second: OceanDragon_ L Finger02
+  - first:
+      1: 100016
+    second: OceanDragon_ L Finger1
+  - first:
+      1: 100018
+    second: OceanDragon_ L Finger11
+  - first:
+      1: 100020
+    second: OceanDragon_ L Finger12
+  - first:
+      1: 100022
+    second: OceanDragon_ L Finger2
+  - first:
+      1: 100024
+    second: OceanDragon_ L Finger21
+  - first:
+      1: 100026
+    second: OceanDragon_ L Finger22
+  - first:
+      1: 100028
+    second: OceanDragon_ L Foot
+  - first:
+      1: 100030
+    second: OceanDragon_ L Forearm
+  - first:
+      1: 100032
+    second: OceanDragon_ L Hand
+  - first:
+      1: 100034
+    second: OceanDragon_ L Thigh
+  - first:
+      1: 100036
+    second: OceanDragon_ L UpperArm
+  - first:
+      1: 100038
+    second: OceanDragon_ Neck
+  - first:
+      1: 100040
+    second: OceanDragon_ Neck1
+  - first:
+      1: 100042
+    second: OceanDragon_ Neck2
+  - first:
+      1: 100044
+    second: OceanDragon_ Neck3
+  - first:
+      1: 100046
+    second: OceanDragon_ Pelvis
+  - first:
+      1: 100048
+    second: OceanDragon_ Ponytail1
+  - first:
+      1: 100050
+    second: OceanDragon_ R Calf
+  - first:
+      1: 100052
+    second: OceanDragon_ R Clavicle
+  - first:
+      1: 100054
+    second: OceanDragon_ R Finger0
+  - first:
+      1: 100056
+    second: OceanDragon_ R Finger01
+  - first:
+      1: 100058
+    second: OceanDragon_ R Finger02
+  - first:
+      1: 100060
+    second: OceanDragon_ R Finger1
+  - first:
+      1: 100062
+    second: OceanDragon_ R Finger11
+  - first:
+      1: 100064
+    second: OceanDragon_ R Finger12
+  - first:
+      1: 100066
+    second: OceanDragon_ R Finger2
+  - first:
+      1: 100068
+    second: OceanDragon_ R Finger21
+  - first:
+      1: 100070
+    second: OceanDragon_ R Finger22
+  - first:
+      1: 100072
+    second: OceanDragon_ R Foot
+  - first:
+      1: 100074
+    second: OceanDragon_ R Forearm
+  - first:
+      1: 100076
+    second: OceanDragon_ R Hand
+  - first:
+      1: 100078
+    second: OceanDragon_ R Thigh
+  - first:
+      1: 100080
+    second: OceanDragon_ R UpperArm
+  - first:
+      1: 100082
+    second: OceanDragon_ Spine
+  - first:
+      1: 100084
+    second: OceanDragon_ Spine1
+  - first:
+      1: 100086
+    second: OceanDragon_ Spine2
+  - first:
+      1: 100088
+    second: OceanDragon_ Tail
+  - first:
+      1: 100090
+    second: OceanDragon_ Tail1
+  - first:
+      1: 100092
+    second: OceanDragon_ Tail10
+  - first:
+      1: 100094
+    second: OceanDragon_ Tail11
+  - first:
+      1: 100096
+    second: OceanDragon_ Tail12
+  - first:
+      1: 100098
+    second: OceanDragon_ Tail13
+  - first:
+      1: 100100
+    second: OceanDragon_ Tail14
+  - first:
+      1: 100102
+    second: OceanDragon_ Tail15
+  - first:
+      1: 100104
+    second: OceanDragon_ Tail16
+  - first:
+      1: 100106
+    second: OceanDragon_ Tail17
+  - first:
+      1: 100108
+    second: OceanDragon_ Tail2
+  - first:
+      1: 100110
+    second: OceanDragon_ Tail3
+  - first:
+      1: 100112
+    second: OceanDragon_ Tail4
+  - first:
+      1: 100114
+    second: OceanDragon_ Tail5
+  - first:
+      1: 100116
+    second: OceanDragon_ Tail6
+  - first:
+      1: 100118
+    second: OceanDragon_ Tail7
+  - first:
+      1: 100120
+    second: OceanDragon_ Tail8
+  - first:
+      1: 100122
+    second: OceanDragon_ Tail9
+  - first:
+      1: 100124
+    second: OceanDragon_AnalFinL_1
+  - first:
+      1: 100126
+    second: OceanDragon_AnalFinL_2
+  - first:
+      1: 100128
+    second: OceanDragon_AnalFinL_3
+  - first:
+      1: 100130
+    second: OceanDragon_AnalFinR_1
+  - first:
+      1: 100132
+    second: OceanDragon_AnalFinR_2
+  - first:
+      1: 100134
+    second: OceanDragon_AnalFinR_3
+  - first:
+      1: 100136
+    second: OceanDragon_ToeL_A_1
+  - first:
+      1: 100138
+    second: OceanDragon_ToeL_A_2
+  - first:
+      1: 100140
+    second: OceanDragon_ToeL_A_3
+  - first:
+      1: 100142
+    second: OceanDragon_ToeL_B_1
+  - first:
+      1: 100144
+    second: OceanDragon_ToeL_B_2
+  - first:
+      1: 100146
+    second: OceanDragon_ToeL_B_3
+  - first:
+      1: 100148
+    second: OceanDragon_ToeL_C_1
+  - first:
+      1: 100150
+    second: OceanDragon_ToeL_C_2
+  - first:
+      1: 100152
+    second: OceanDragon_ToeL_C_3
+  - first:
+      1: 100154
+    second: OceanDragon_ToeR_A_1
+  - first:
+      1: 100156
+    second: OceanDragon_ToeR_A_2
+  - first:
+      1: 100158
+    second: OceanDragon_ToeR_A_3
+  - first:
+      1: 100160
+    second: OceanDragon_ToeR_B_1
+  - first:
+      1: 100162
+    second: OceanDragon_ToeR_B_2
+  - first:
+      1: 100164
+    second: OceanDragon_ToeR_B_3
+  - first:
+      1: 100166
+    second: OceanDragon_ToeR_C_1
+  - first:
+      1: 100168
+    second: OceanDragon_ToeR_C_2
+  - first:
+      1: 100170
+    second: OceanDragon_ToeR_C_3
+  - first:
+      1: 100172
+    second: OceanDragon_Tongue_1
+  - first:
+      1: 100174
+    second: OceanDragon_Tongue_2
+  - first:
+      1: 100176
+    second: OceanDragon_Tongue_3
+  - first:
+      1: 100178
+    second: OceanDragon_Tongue_4
+  - first:
+      1: 100180
+    second: OceanDragon_Tongue_5
+  - first:
+      1: 100182
+    second: OceanDragon_Tongue_6
+  - first:
+      1: 100184
+    second: OceanDragon_WingL_1
+  - first:
+      1: 100186
+    second: OceanDragon_WingL_10
+  - first:
+      1: 100188
+    second: OceanDragon_WingL_2
+  - first:
+      1: 100190
+    second: OceanDragon_WingL_3
+  - first:
+      1: 100192
+    second: OceanDragon_WingL_4
+  - first:
+      1: 100194
+    second: OceanDragon_WingL_5
+  - first:
+      1: 100196
+    second: OceanDragon_WingL_6
+  - first:
+      1: 100198
+    second: OceanDragon_WingL_7
+  - first:
+      1: 100200
+    second: OceanDragon_WingL_8
+  - first:
+      1: 100202
+    second: OceanDragon_WingL_9
+  - first:
+      1: 100204
+    second: OceanDragon_WingR_1
+  - first:
+      1: 100206
+    second: OceanDragon_WingR_10
+  - first:
+      1: 100208
+    second: OceanDragon_WingR_2
+  - first:
+      1: 100210
+    second: OceanDragon_WingR_3
+  - first:
+      1: 100212
+    second: OceanDragon_WingR_4
+  - first:
+      1: 100214
+    second: OceanDragon_WingR_5
+  - first:
+      1: 100216
+    second: OceanDragon_WingR_6
+  - first:
+      1: 100218
+    second: OceanDragon_WingR_7
+  - first:
+      1: 100220
+    second: OceanDragon_WingR_8
+  - first:
+      1: 100222
+    second: OceanDragon_WingR_9
+  - first:
+      1: 100224
+    second: root
+  - first:
+      1: 100226
+    second: SK_OceanDragon
+  - first:
+      4: 400000
+    second: //RootNode
+  - first:
+      4: 400002
+    second: OceanDragon_
+  - first:
+      4: 400004
+    second: OceanDragon_ Head
+  - first:
+      4: 400006
+    second: OceanDragon_ L Calf
+  - first:
+      4: 400008
+    second: OceanDragon_ L Clavicle
+  - first:
+      4: 400010
+    second: OceanDragon_ L Finger0
+  - first:
+      4: 400012
+    second: OceanDragon_ L Finger01
+  - first:
+      4: 400014
+    second: OceanDragon_ L Finger02
+  - first:
+      4: 400016
+    second: OceanDragon_ L Finger1
+  - first:
+      4: 400018
+    second: OceanDragon_ L Finger11
+  - first:
+      4: 400020
+    second: OceanDragon_ L Finger12
+  - first:
+      4: 400022
+    second: OceanDragon_ L Finger2
+  - first:
+      4: 400024
+    second: OceanDragon_ L Finger21
+  - first:
+      4: 400026
+    second: OceanDragon_ L Finger22
+  - first:
+      4: 400028
+    second: OceanDragon_ L Foot
+  - first:
+      4: 400030
+    second: OceanDragon_ L Forearm
+  - first:
+      4: 400032
+    second: OceanDragon_ L Hand
+  - first:
+      4: 400034
+    second: OceanDragon_ L Thigh
+  - first:
+      4: 400036
+    second: OceanDragon_ L UpperArm
+  - first:
+      4: 400038
+    second: OceanDragon_ Neck
+  - first:
+      4: 400040
+    second: OceanDragon_ Neck1
+  - first:
+      4: 400042
+    second: OceanDragon_ Neck2
+  - first:
+      4: 400044
+    second: OceanDragon_ Neck3
+  - first:
+      4: 400046
+    second: OceanDragon_ Pelvis
+  - first:
+      4: 400048
+    second: OceanDragon_ Ponytail1
+  - first:
+      4: 400050
+    second: OceanDragon_ R Calf
+  - first:
+      4: 400052
+    second: OceanDragon_ R Clavicle
+  - first:
+      4: 400054
+    second: OceanDragon_ R Finger0
+  - first:
+      4: 400056
+    second: OceanDragon_ R Finger01
+  - first:
+      4: 400058
+    second: OceanDragon_ R Finger02
+  - first:
+      4: 400060
+    second: OceanDragon_ R Finger1
+  - first:
+      4: 400062
+    second: OceanDragon_ R Finger11
+  - first:
+      4: 400064
+    second: OceanDragon_ R Finger12
+  - first:
+      4: 400066
+    second: OceanDragon_ R Finger2
+  - first:
+      4: 400068
+    second: OceanDragon_ R Finger21
+  - first:
+      4: 400070
+    second: OceanDragon_ R Finger22
+  - first:
+      4: 400072
+    second: OceanDragon_ R Foot
+  - first:
+      4: 400074
+    second: OceanDragon_ R Forearm
+  - first:
+      4: 400076
+    second: OceanDragon_ R Hand
+  - first:
+      4: 400078
+    second: OceanDragon_ R Thigh
+  - first:
+      4: 400080
+    second: OceanDragon_ R UpperArm
+  - first:
+      4: 400082
+    second: OceanDragon_ Spine
+  - first:
+      4: 400084
+    second: OceanDragon_ Spine1
+  - first:
+      4: 400086
+    second: OceanDragon_ Spine2
+  - first:
+      4: 400088
+    second: OceanDragon_ Tail
+  - first:
+      4: 400090
+    second: OceanDragon_ Tail1
+  - first:
+      4: 400092
+    second: OceanDragon_ Tail10
+  - first:
+      4: 400094
+    second: OceanDragon_ Tail11
+  - first:
+      4: 400096
+    second: OceanDragon_ Tail12
+  - first:
+      4: 400098
+    second: OceanDragon_ Tail13
+  - first:
+      4: 400100
+    second: OceanDragon_ Tail14
+  - first:
+      4: 400102
+    second: OceanDragon_ Tail15
+  - first:
+      4: 400104
+    second: OceanDragon_ Tail16
+  - first:
+      4: 400106
+    second: OceanDragon_ Tail17
+  - first:
+      4: 400108
+    second: OceanDragon_ Tail2
+  - first:
+      4: 400110
+    second: OceanDragon_ Tail3
+  - first:
+      4: 400112
+    second: OceanDragon_ Tail4
+  - first:
+      4: 400114
+    second: OceanDragon_ Tail5
+  - first:
+      4: 400116
+    second: OceanDragon_ Tail6
+  - first:
+      4: 400118
+    second: OceanDragon_ Tail7
+  - first:
+      4: 400120
+    second: OceanDragon_ Tail8
+  - first:
+      4: 400122
+    second: OceanDragon_ Tail9
+  - first:
+      4: 400124
+    second: OceanDragon_AnalFinL_1
+  - first:
+      4: 400126
+    second: OceanDragon_AnalFinL_2
+  - first:
+      4: 400128
+    second: OceanDragon_AnalFinL_3
+  - first:
+      4: 400130
+    second: OceanDragon_AnalFinR_1
+  - first:
+      4: 400132
+    second: OceanDragon_AnalFinR_2
+  - first:
+      4: 400134
+    second: OceanDragon_AnalFinR_3
+  - first:
+      4: 400136
+    second: OceanDragon_ToeL_A_1
+  - first:
+      4: 400138
+    second: OceanDragon_ToeL_A_2
+  - first:
+      4: 400140
+    second: OceanDragon_ToeL_A_3
+  - first:
+      4: 400142
+    second: OceanDragon_ToeL_B_1
+  - first:
+      4: 400144
+    second: OceanDragon_ToeL_B_2
+  - first:
+      4: 400146
+    second: OceanDragon_ToeL_B_3
+  - first:
+      4: 400148
+    second: OceanDragon_ToeL_C_1
+  - first:
+      4: 400150
+    second: OceanDragon_ToeL_C_2
+  - first:
+      4: 400152
+    second: OceanDragon_ToeL_C_3
+  - first:
+      4: 400154
+    second: OceanDragon_ToeR_A_1
+  - first:
+      4: 400156
+    second: OceanDragon_ToeR_A_2
+  - first:
+      4: 400158
+    second: OceanDragon_ToeR_A_3
+  - first:
+      4: 400160
+    second: OceanDragon_ToeR_B_1
+  - first:
+      4: 400162
+    second: OceanDragon_ToeR_B_2
+  - first:
+      4: 400164
+    second: OceanDragon_ToeR_B_3
+  - first:
+      4: 400166
+    second: OceanDragon_ToeR_C_1
+  - first:
+      4: 400168
+    second: OceanDragon_ToeR_C_2
+  - first:
+      4: 400170
+    second: OceanDragon_ToeR_C_3
+  - first:
+      4: 400172
+    second: OceanDragon_Tongue_1
+  - first:
+      4: 400174
+    second: OceanDragon_Tongue_2
+  - first:
+      4: 400176
+    second: OceanDragon_Tongue_3
+  - first:
+      4: 400178
+    second: OceanDragon_Tongue_4
+  - first:
+      4: 400180
+    second: OceanDragon_Tongue_5
+  - first:
+      4: 400182
+    second: OceanDragon_Tongue_6
+  - first:
+      4: 400184
+    second: OceanDragon_WingL_1
+  - first:
+      4: 400186
+    second: OceanDragon_WingL_10
+  - first:
+      4: 400188
+    second: OceanDragon_WingL_2
+  - first:
+      4: 400190
+    second: OceanDragon_WingL_3
+  - first:
+      4: 400192
+    second: OceanDragon_WingL_4
+  - first:
+      4: 400194
+    second: OceanDragon_WingL_5
+  - first:
+      4: 400196
+    second: OceanDragon_WingL_6
+  - first:
+      4: 400198
+    second: OceanDragon_WingL_7
+  - first:
+      4: 400200
+    second: OceanDragon_WingL_8
+  - first:
+      4: 400202
+    second: OceanDragon_WingL_9
+  - first:
+      4: 400204
+    second: OceanDragon_WingR_1
+  - first:
+      4: 400206
+    second: OceanDragon_WingR_10
+  - first:
+      4: 400208
+    second: OceanDragon_WingR_2
+  - first:
+      4: 400210
+    second: OceanDragon_WingR_3
+  - first:
+      4: 400212
+    second: OceanDragon_WingR_4
+  - first:
+      4: 400214
+    second: OceanDragon_WingR_5
+  - first:
+      4: 400216
+    second: OceanDragon_WingR_6
+  - first:
+      4: 400218
+    second: OceanDragon_WingR_7
+  - first:
+      4: 400220
+    second: OceanDragon_WingR_8
+  - first:
+      4: 400222
+    second: OceanDragon_WingR_9
+  - first:
+      4: 400224
+    second: root
+  - first:
+      4: 400226
+    second: SK_OceanDragon
+  - first:
+      43: 4300000
+    second: SK_OceanDragon
+  - first:
+      74: 7400000
+    second: Take 001
+  - first:
+      95: 9500000
+    second: //RootNode
+  - first:
+      137: 13700000
+    second: SK_OceanDragon
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_OceanDragon
+    second: {fileID: 2100000, guid: 05a629cfe0522cd4f90f1820ae5b7f0c, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 1
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 1
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 0
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 0
+    fileIdsGeneration: 1
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 1
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 0
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 4
+    normalCalculationMode: 0
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 1
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 1
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: root
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 0
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 0
+  importBlendShapeDeformPercent: 0
+  remapMaterialsIfMaterialImportModeIsNone: 1
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 117306
+  packageName: ELEMENTAL DRAGONS PACK
+  packageVersion: 1.221
+  assetPath: Assets/HeroicFantasyCreaturesFullPackVol3/Elemental Dragons Pack/Ocean
+    Dragon/FBX Files/SK_OceanDragon.FBX
+  uploadId: 947750

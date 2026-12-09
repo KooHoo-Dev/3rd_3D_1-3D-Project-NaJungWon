@@ -13,10 +13,8 @@ namespace PROJECT3D
     public abstract class BossPhaseChangeState : BossState
     {
         [Header("밀어내기")]
-        [SerializeField] private float pushRadius   = 10f;  // 이 반경 안 플레이어를 밀어낸다
-        [SerializeField] private float pushDistance = 6f;   // 밀리는 거리
-        [SerializeField] private float pushDuration = 0.4f; // 밀리는 시간
-        [SerializeField] private float pushUpSpeed  = 3f;   // 위로 띄우는 속도
+        // [변경] 반경 · 거리 값 → 판정 프리팹 (Hit_BossPush : SummonHit + KnockbackOnHit). 데미지 0으로 생성 → 밀어내기만
+        [SerializeField] private HitUnit pushHitPrefab;
 
         protected abstract BossPhase NextPhase { get; }
 
@@ -44,31 +42,20 @@ namespace PROJECT3D
         protected abstract UniTask PlayChangeAsync(CancellationToken token);
 
         // 주변 플레이어를 보스 바깥쪽으로 밀어낸다 (데미지 없음)
-        //  - 대시 중(무적)인 플레이어는 Player.Knockback이 무시한다 → 대시로 피할 수 있다
+        //  - [변경] 밀어내기 판정(HitUnit)을 데미지 0으로 생성. 대시 중(무적)인 플레이어는 Player.Knockback이 무시한다
         protected void PushPlayers()
         {
-            Vector3 center = Controller.transform.position;
-            IReadOnlyList<Player> players = PlayerRegistry.All;
-
-            for (int i = 0; i < players.Count; i++)
-            {
-                Player player = players[i];
-                if (player.Stat.IsDead) continue;
-
-                Vector3 direction = player.transform.position - center;
-                direction.y = 0f;
-                if (direction.sqrMagnitude > pushRadius * pushRadius) continue;
-                if (direction.sqrMagnitude < 0.01f) direction = Controller.transform.forward; // 보스와 겹쳐 있으면 정면으로
-
-                player.Knockback(direction.normalized, pushDistance, pushDuration, pushUpSpeed);
-            }
+            Controller.SpawnHit(pushHitPrefab, Controller.transform.position, Controller.transform.forward, 0f);
         }
 
-        // 씬 화면에 밀어내기 반경 표시
-        private void OnDrawGizmosSelected()
+#if UNITY_EDITOR
+        // 새로 추가 : 컴포넌트를 붙이는 순간 밀어내기 판정 자동 연결 (메뉴 '보스 패턴 에셋 준비'를 먼저 실행해 둘 것)
+        private void Reset()
         {
-            Gizmos.color = Color.magenta;
-            HitGizmo.DrawCircle(transform.position, pushRadius);
+            pushHitPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<HitUnit>("Assets/00. 3D Game/Boss/Hit_BossPush.prefab");
         }
+#endif
+
+        // [변경] 밀어내기 반경 기즈모 삭제 : 반경은 판정 프리팹(Hit_BossPush)에서 보고 바꾼다
     }
 }

@@ -23,6 +23,7 @@ namespace PROJECT3D
             // 공중에 있었으면 먼저 착지
             if (Controller.Phase == BossPhase.Air)
             {
+                Controller.SetFlying(false); // 새로 추가 : 바닥 높이로 내려온다
                 await Controller.PlayAnimAsync(LANDING, fadeTime, token);
                 await Controller.WaitAnimAsync(LANDING, 1f, token);
             }

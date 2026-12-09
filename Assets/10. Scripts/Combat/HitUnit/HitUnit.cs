@@ -150,7 +150,7 @@ namespace PROJECT3D
         // 한 대상에게 데미지 + 이펙트
         protected void Hit(CombatEntity target)
         {
-            CombatSystem.Instance.SendDamage(owner, target, damage, transform.position);
+            if (damage > 0) CombatSystem.Instance.SendDamage(owner, target, damage, transform.position); // [변경] 데미지 0 = 밀어내기만 (최소 1 피해 · 피격 연출 · 피격 무적이 안 생기게)
             if (impactEffect != null) ObjectPoolManager.PlayEffect(impactEffect, GetImpactPoint(target)); // 범위 중심 → 맞은 대상 표면 (범위 공격에서 이펙트가 한 자리에 겹치던 것)
 
             // ApplyStun → 붙어 있는 부가 효과(IHitEffect) 전부 적용 (스턴 등)

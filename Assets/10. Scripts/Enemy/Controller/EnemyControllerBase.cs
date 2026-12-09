@@ -99,8 +99,8 @@ namespace PROJECT3D
             if (SpawnRiseDone == false) return; // 출현 연출(DoTween) 중에는 대기
             
             UpdateHeight(); //공중몹의 추락 연출을 위해 사망후에도 y이동 가능
-            if (bodyTilt != null) bodyTilt.SetGroundNormal(groundNormal); // 높이 레이 결과로 몸 기울기
-            
+            UpdateBodyTilt(); // [변경] 보스도 같이 쓰도록 함수로 뺌
+
             if (Enemy.BaseStat.IsDead) return; //죽었으면 이동불가
 
             UpdateContactDamage(WorldClock.Instance.DeltaTime); // 몸이 닿아 있으면 접촉 데미지
@@ -195,6 +195,19 @@ namespace PROJECT3D
         {
             if (TryGetGroundHeight(out float groundY) == false) return transform.position.y;
             return groundY + yOffset;
+        }
+
+        // 새로 추가 : 높이 레이 결과(groundNormal)로 몸 기울기. UpdateHeight 다음에 부른다 (Update를 따로 쓰는 보스도 호출)
+        protected void UpdateBodyTilt()
+        {
+            if (bodyTilt != null) bodyTilt.SetGroundNormal(groundNormal);
+        }
+
+        // 새로 추가 : 기울기를 평평하게 (날고 있는 보스 : 아래 지형 경사를 따라 몸이 기울지 않게)
+        protected void FlattenBodyTilt()
+        {
+            groundNormal = Vector3.up;
+            UpdateBodyTilt();
         }
 
         // 기본 접지
@@ -373,7 +386,7 @@ namespace PROJECT3D
 
         // 공격/돌진 대상. 지금은 로컬 플레이어 하나.
         // 4인 멀티가 되면 여기만 '가장 가까운 플레이어'를 찾도록 수정할 것
-        protected CombatEntity GetTargetOrNull()
+        protected virtual CombatEntity GetTargetOrNull() // [변경] virtual (보스가 테스트 대상을 직접 지정)
         {
             return LocalPlayer.Instance;
         }

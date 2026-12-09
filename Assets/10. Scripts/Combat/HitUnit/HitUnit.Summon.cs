@@ -18,6 +18,12 @@ namespace PROJECT3D
         [SerializeField] private bool followOwner = false;      // 켜면 주인을 따라 움직인다 (끄면 생긴 좌표에 고정)
         [SerializeField] private bool hitOncePerTarget = false; // 켜면 같은 적은 한 번만 때린다 (쓸고 지나가는 판정)
 
+        // ===== 새로 추가 : 첫 판정 순간 그 자리에 이어서 만들 HitUnit (폭발 → 장판. 보스 용암 · 독장판 몹) =====
+        [Header("이어서 만들기 (없으면 생략)")]
+        [SerializeField] private HitUnit afterHitPrefab;           // 첫 판정 순간 내 자리에 만든다 (지속 장판 SummonHit 등)
+        [SerializeField] private float   afterHitDamageRate = 0.2f; // 이어서 만든 것의 데미지 = 내 데미지 × 이 값
+        // ===== 새로 추가 끝 =====
+
         // [변경] CircleRegion warningCircle(DTT 메시 원) → ArtilleryRangeIndicator warningSphere (자체 셰이더 범위표시 하나)
         //        프리팹 연결도 바뀜 : 자식 Circle 1 Region → Prefab/RangeIndicator/ArtilleryRangeIndicator 에셋
         [Header("범위표시 (없으면 생략). delay 동안 진행도 0 → 1, 1이 되는 순간 첫 판정")]
@@ -78,7 +84,11 @@ namespace PROJECT3D
             if (timer >= nextHitTime && nextHitTime <= hitEndTime)
             {
                 // 첫 판정 순간 폭발 이펙트 (포격 / 지점 폭발. explodeEffect가 없으면 생략)
-                if (nextHitTime <= currentDelay) PlayExplodeEffect(); // [변경] PlayEffect → 따라가기형이면 이펙트를 기억해 두고 같이 옮긴다
+                if (nextHitTime <= currentDelay)
+                {
+                    PlayExplodeEffect(); // [변경] PlayEffect → 따라가기형이면 이펙트를 기억해 두고 같이 옮긴다
+                    SpawnAfterHit();     // 새로 추가 : 폭발 자리에 장판
+                }
 
                 List<CombatEntity> targets = FindTouching();
                 for (int i = 0; i < targets.Count; i++)
@@ -95,6 +105,18 @@ namespace PROJECT3D
         }
 
         #endregion
+
+        // ===== 새로 추가 : 첫 판정 순간 내 자리에 afterHitPrefab (데미지는 afterHitDamageRate배, 범위 · 지속 보너스는 그대로) =====
+        private void SpawnAfterHit()
+        {
+            if (afterHitPrefab == null) return;
+
+            int originalDamage = damage;
+            if (damage > 0) damage = Mathf.Max(1, Mathf.RoundToInt(damage * afterHitDamageRate)); // 데미지 0(밀어내기)은 그대로 0
+            SpawnHit(afterHitPrefab, transform.position, transform.forward);
+            damage = originalDamage;
+        }
+        // ===== 새로 추가 끝 =====
 
         #region 외부 설정
 

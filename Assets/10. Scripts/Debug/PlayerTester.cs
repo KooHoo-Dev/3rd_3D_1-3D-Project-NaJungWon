@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace PROJECT3D
 {
     // 테스트용 키 입력 (플레이어 생성은 PlayerSpawner로 옮김)
-    public class PlayerTester : MonoBehaviour
+    public class PlayerTester : CombatEntity
     {
         [Header("참조 설정")]
         [SerializeField] private CharacterController3D movement;         // 이동 / 점프 / 중력
@@ -42,5 +42,15 @@ namespace PROJECT3D
         }
 
         #endregion
+
+        public override void TakeDamage(CombatEvent combatEvent)
+        {
+            
+        }
+
+        public override void TakeHeal(HealEvent healEvent)
+        {
+            
+        }
     }
 }

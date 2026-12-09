@@ -12,13 +12,36 @@ namespace PROJECT3D
     public class HurtVolume
     {
         public Transform pivot;            // 원통 중심 + 회전. 없으면 개체 위치 · 몸 정면 방향
+        public Transform endPivot;         // 새로 추가 : 있으면 pivot ~ endPivot을 잇는 원통 (날개처럼 접히면 길이가 저절로 바뀜)
         public float     radius = 0.5f;    // 원통 반경
-        public float     halfHeight = 1f;  // 원통 절반 높이 (pivot의 위쪽(Y) 축 방향)
+        public float     halfHeight = 1f;  // 원통 절반 높이 (pivot의 위쪽(Y) 축 방향). endPivot이 있으면 안 씀
 
-        public Vector3 GetCenter(Transform owner) => pivot != null ? pivot.position : owner.position;
+        // [변경] endPivot이 있으면 두 점의 가운데
+        public Vector3 GetCenter(Transform owner)
+        {
+            if (pivot == null) return owner.position;
+            if (endPivot != null) return (pivot.position + endPivot.position) * 0.5f;
+            return pivot.position;
+        }
 
-        public Quaternion GetRotation(Transform owner) =>
-            pivot != null ? pivot.rotation : Quaternion.Euler(0f, owner.eulerAngles.y, 0f);
+        // [변경] endPivot이 있으면 원통 축(위쪽 Y)을 pivot → endPivot 방향으로
+        public Quaternion GetRotation(Transform owner)
+        {
+            if (pivot == null) return Quaternion.Euler(0f, owner.eulerAngles.y, 0f);
+            if (endPivot != null)
+            {
+                Vector3 axis = endPivot.position - pivot.position;
+                if (axis.sqrMagnitude > 0.0001f) return Quaternion.FromToRotation(Vector3.up, axis);
+            }
+            return pivot.rotation;
+        }
+
+        // 새로 추가 : endPivot이 있으면 두 점 거리의 절반
+        public float GetHalfHeight()
+        {
+            if (pivot != null && endPivot != null) return Vector3.Distance(pivot.position, endPivot.position) * 0.5f;
+            return halfHeight;
+        }
     }
 
     // # CombatEntity - 전투에 참여하는 모든 개체의 공통 부모(추상 클래스)
@@ -200,7 +223,7 @@ namespace PROJECT3D
             center = volume.GetCenter(transform);
             rotation = volume.GetRotation(transform);
             radius = volume.radius;
-            halfHeight = volume.halfHeight;
+            halfHeight = volume.GetHalfHeight(); // [변경] endPivot이면 두 점 거리로
             return true;
         }
 

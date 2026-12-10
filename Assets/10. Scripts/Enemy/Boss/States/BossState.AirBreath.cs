@@ -1,4 +1,3 @@
-// ===== 새로 추가 : 파일 전체 (공중 브레스 : 일직선 화염 비행) =====
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;

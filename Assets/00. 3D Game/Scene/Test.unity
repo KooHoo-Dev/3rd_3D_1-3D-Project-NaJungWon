@@ -488,13 +488,10 @@ MonoBehaviour:
   phases: 0000000002000000
   weight: 1
   preferMinDistance: 0
-  preferMaxDistance: 10
-  outOfRangeRate: 0.3
-  blockedWeightRate: 1
+  preferMaxDistance: 22
+  outOfRangeRate: 0.2
+  blockedWeightRate: 0
   canStagger: 1
-  jumpRate: 0.3
-  jumpMinDistance: 10
-  jumpMaxDistance: 30
   fadeTime: 0.15
   readyTime: 1
   dashSpeed: 18
@@ -504,15 +501,6 @@ MonoBehaviour:
   dashHitPrefab: {fileID: 7864299258666438970, guid: d4b2a192761ec8449b34e784e3fe15b0, type: 3}
   dashDamageRate: 1.5
   dashWarning: {fileID: 7200000000000000005, guid: b5c37d08c27a4053aa9fe98fad4267ef, type: 3}
-  takeOffTime: 0.5
-  airTime: 1.2
-  jumpHeight: 8
-  landingAnimAt: 0.6
-  landingAnimSpeed: 3
-  landRestTime: 1
-  slamHitPrefab: {fileID: 1727998513029777431, guid: fc168be8cad1fa744add29cf5a1264a0, type: 3}
-  slamDamageRate: 2
-  groundOffset: 0.01
 --- !u!1 &132562170 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3348989825466445513, guid: a818901ce17536945b91072a819026ca, type: 3}
@@ -1313,7 +1301,7 @@ Transform:
   m_GameObject: {fileID: 293892329}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 100.47, y: 0, z: 100.53}
+  m_LocalPosition: {x: 100, y: 0, z: 100}
   m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -3096,6 +3084,7 @@ GameObject:
   - component: {fileID: 293892330}
   - component: {fileID: 293892331}
   - component: {fileID: 293892332}
+  - component: {fileID: 293892333}
   m_Layer: 0
   m_Name: VolcanoDragon
   m_TagString: Untagged
@@ -3258,7 +3247,7 @@ MonoBehaviour:
   testStagger: 0
   flyHeight: 15
   flyUpTiming: 0.4
-  flyUpPushPrefab: {fileID: 0}
+  flyUpPushPrefab: {fileID: 6510993935243030469, guid: 130a24a2e755e3a45902ee7a473b1657, type: 3}
   orbitRadius: 14
   orbitRadiusWave: 3
   orbitWavePeriod: 6
@@ -3291,6 +3280,23 @@ MonoBehaviour:
   groundOffset: 0.05
   explodePrefab: {fileID: 2855176524741412987, guid: e3412553a65b39d48b4d047de910824a, type: 3}
   damageRate: 1
+--- !u!114 &293892333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 293892329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86a9b932d8776cd4280214315d2cc18e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.BossRageGlow
+  bodyRenderer: {fileID: 290763343}
+  glowMaterial: {fileID: 2100000, guid: df2f53edbf5154b45ad37360e0689ba8, type: 2}
+  embersPrefab: {fileID: 7592957062614001665, guid: d59a3bf3201169e4ca7b176776438a7f, type: 3}
+  glowInTime: 2
+  glowOutTime: 2
 --- !u!1 &293892365
 GameObject:
   m_ObjectHideFlags: 0
@@ -4880,6 +4886,7 @@ MonoBehaviour:
   sweepHitPrefab: {fileID: 8661795194686231111, guid: 5f103f5229f61354fa5c9cd1a874498f, type: 3}
   damageRate: 0.5
   hitTime: 0.25
+  invertEffectSpin: 0
 --- !u!1 &448502145 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1738961574322080277, guid: a818901ce17536945b91072a819026ca, type: 3}
@@ -5834,7 +5841,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1031504045}
-  - {fileID: 1942773593}
   m_Father: {fileID: 314581942}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &887804637 stripped
@@ -6601,10 +6607,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.BossFireballState
   phases: 000000000100000002000000
   weight: 1
-  preferMinDistance: 0
-  preferMaxDistance: 10
+  preferMinDistance: 10
+  preferMaxDistance: 22
   outOfRangeRate: 0.3
-  blockedWeightRate: 1
+  blockedWeightRate: 0.5
   canStagger: 1
   focusAnim: Idle
   fadeTime: 0.15
@@ -7887,8 +7893,10 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1942773593}
   - {fileID: 442246227}
   - {fileID: 101064780}
+  - {fileID: 2046871424}
   m_Father: {fileID: 314581942}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1397082061 stripped
@@ -9612,7 +9620,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 876721130}
+  m_Father: {fileID: 1361057120}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1942773594
 MonoBehaviour:
@@ -9629,7 +9637,7 @@ MonoBehaviour:
   phases: 0000000002000000
   weight: 1
   preferMinDistance: 0
-  preferMaxDistance: 10
+  preferMaxDistance: 12
   outOfRangeRate: 0.3
   blockedWeightRate: 1
   canStagger: 1
@@ -11921,6 +11929,70 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.FadeTarget
   maxFade: 0.7
   fadeSpeed: 4
+--- !u!1 &2046871423
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2046871424}
+  - component: {fileID: 2046871425}
+  m_Layer: 0
+  m_Name: JumpSlamState
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2046871424
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2046871423}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1361057120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2046871425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2046871423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f4d7ab021ef47445acf1ea3eb6577ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.BossJumpSlamState
+  phases: 0000000002000000
+  weight: 1
+  preferMinDistance: 20
+  preferMaxDistance: 40
+  outOfRangeRate: 0.1
+  blockedWeightRate: 1
+  canStagger: 1
+  jumpMinDistance: 10
+  fadeTime: 0.15
+  takeOffTime: 0.5
+  airTime: 1.2
+  jumpSpeed: 20
+  jumpHeight: 8
+  maxJumpHeight: 20
+  landingAnimAt: 0.6
+  landingAnimSpeed: 3
+  landRestTime: 1
+  slamHitPrefab: {fileID: 1727998513029777431, guid: fc168be8cad1fa744add29cf5a1264a0, type: 3}
+  slamDamageRate: 2
+  groundOffset: 0.01
 --- !u!1 &2049589820 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2396049109642156592, guid: a818901ce17536945b91072a819026ca, type: 3}

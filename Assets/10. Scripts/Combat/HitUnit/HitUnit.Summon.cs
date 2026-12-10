@@ -43,6 +43,7 @@ namespace PROJECT3D
         private float nextHitTime; // 다음 판정 시각
         private bool isFollowing;  // 지금 주인을 따라가는 중 (followOwner로 시작, Finish에서 멈춤)
         private ParticleEffect followEffect; // 따라가기형일 때 같이 옮길 폭발 이펙트 (돌진 이펙트가 몸을 따라오게)
+        private float effectSpin = 1f;       // 새로 추가 : 폭발 이펙트 회전 방향 (1 그대로 · -1 반대). ParticleSpinDirection이 붙은 이펙트만
 
         #region UnityMethod
 
@@ -131,6 +132,7 @@ namespace PROJECT3D
             hitTargets.Clear();                             // 풀 재사용 시 이전 기록 지우기
             isFollowing = followOwner;
             followEffect = null;
+            effectSpin = 1f; // 새로 추가
         }
 
         public override void ApplyBonus(float rangeRate, float durationRate)
@@ -152,6 +154,12 @@ namespace PROJECT3D
         public void SetDuration(float time)
         {
             currentDuration = time;
+        }
+
+        // 새로 추가 : 폭발 이펙트 회전 방향 (Launch 뒤, 첫 판정 전에 부른다. 보스 회전 밀어내기가 도는 방향에 맞춘다)
+        public void SetEffectSpin(float sign)
+        {
+            effectSpin = sign < 0f ? -1f : 1f;
         }
 
         // 지금 바로 판정 끝내기 (돌진이 벽에 막혀 일찍 멈췄을 때 등)
@@ -178,6 +186,7 @@ namespace PROJECT3D
             if (effect == null) return;
 
             effect.transform.SetPositionAndRotation(transform.position, transform.rotation);
+            if (effect.TryGetComponent(out ParticleSpinDirection spin)) spin.SetDirection(effectSpin); // 새로 추가 : 회전 방향
             effect.gameObject.SetActive(true);
 
             if (isFollowing) followEffect = effect; // 따라가는 동안 같이 옮긴다

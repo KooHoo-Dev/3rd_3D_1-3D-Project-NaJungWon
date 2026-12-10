@@ -1,8 +1,9 @@
 // 새로 추가 : 보스 용암 장판 (바닥에 눕힌 원 한 장)
 //  - 가운데 : 흐르는 노이즈 두 층을 곱해 검은 껍질 사이로 빛나는 용암 (노이즈 불꽃과 같은 원리, 위로 대신 옆으로 천천히 흐른다)
 //  - 바깥   : 폭발 뒤에 남은 그을린 원 (검게 탄 고리 + 용암 쪽 가장자리만 붉게 달아오름 + 불씨 점)
-//  - 정점 색(파티클 Start Color / Color over Lifetime)을 곱한다 → 파티클 알파로 나타났다 사라진다
-//  - 파티클 Render Mode = Horizontal Billboard 로 바닥에 눕혀 쓴다
+//  - [변경] 파티클(눕힌 빌보드) → 범위표시와 같은 박스 투영 (RangeIndicatorCommon) : 장판을 감싸는 상자(Cube)를 그리며
+//           깊이 텍스처로 실제 바닥을 복원해 울퉁불퉁한 바닥 위에 그대로 붙는다 (허공에 뜨지 않음)
+//  - [변경] 나타났다 사라지는 건 정점 색 대신 _Alpha (BossLavaSurface가 MaterialPropertyBlock으로 넣는다)
 Shader "PROJECT3D/BossLavaPool"
 {
     Properties
@@ -29,11 +30,16 @@ Shader "PROJECT3D/BossLavaPool"
         _RingAlpha   ("그을린 원 진하기", Range(0, 1)) = 0.85
         _GlowWidth   ("가장자리 빛 폭", Range(0.01, 0.3)) = 0.08
         _EdgeJitter  ("가장자리 울퉁불퉁", Range(0, 0.4)) = 0.15
+
+        [Header(Projection)]
+        _Alpha       ("진하기 (BossLavaSurface가 넣음)", Range(0, 1)) = 1
+        _LayerMask   ("그릴 레이어 (기본 Ground)", Integer) = 1024
+        _SideFade    ("벽면 숨김 기준 (0 = 끔)", Range(0, 1)) = 0.35
     }
 
     SubShader
     {
-        Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
+        Tags { "RenderType" = "Transparent" "Queue" = "Transparent-20" "RenderPipeline" = "UniversalPipeline" } // [변경] 범위표시보다 먼저
 
         Pass
         {
@@ -43,14 +49,23 @@ Shader "PROJECT3D/BossLavaPool"
             // 알파 혼합 : 그을린 원은 바닥을 어둡게 덮어야 해서 더하기가 아니라 알파
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
-            Cull Off
+            ZTest Always // [변경] 박스 투영 : 상자 안쪽 면만, 가림은 복원한 표면으로 직접 판정
+            Cull Front
+
+            // [변경] Player 몸 위에는 안 그린다 (범위표시와 같은 스텐실 규칙)
+            Stencil
+            {
+                Ref 0
+                ReadMask 8
+                Comp Equal
+            }
 
             HLSLPROGRAM
-            #pragma vertex vert
+            #pragma vertex RangeVert
             #pragma fragment frag
-            #pragma multi_compile_instancing
+            #pragma target 4.5
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/00. 3D Game/Prefab/RangeIndicator/RangeIndicatorCommon.hlsl" // [변경] Core.hlsl → 박스 투영 공통
 
             TEXTURE2D(_NoiseTex);
             SAMPLER(sampler_NoiseTex);
@@ -72,58 +87,41 @@ Shader "PROJECT3D/BossLavaPool"
                 float _RingAlpha;
                 float _GlowWidth;
                 float _EdgeJitter;
+                float _Alpha;
+                int _LayerMask;
+                float _SideFade;
             CBUFFER_END
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float2 uv : TEXCOORD0;
-                float4 color : COLOR;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            struct Varyings
-            {
-                float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
-                float4 color : TEXCOORD1;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-                UNITY_VERTEX_OUTPUT_STEREO
-            };
-
-            Varyings vert(Attributes v)
-            {
-                Varyings o;
-                UNITY_SETUP_INSTANCE_ID(v);
-                UNITY_TRANSFER_INSTANCE_ID(v, o);
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
-                o.uv = v.uv;
-                o.color = v.color;
-                return o;
-            }
 
             float Noise(float2 uv)
             {
-                return SAMPLE_TEXTURE2D(_NoiseTex, sampler_NoiseTex, uv).r;
+                return SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_NoiseTex, uv, 0).r; // [변경] 분기 안에서 읽으므로 밉맵 0 고정
             }
 
-            float4 frag(Varyings i) : SV_Target
+            float4 frag(RangeVaryings input) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(i);
+                // [변경] 이 픽셀에 보이는 실제 바닥 → 상자 기준 좌표 (상자 = 한 변 1인 Cube) → 예전 빌보드 uv와 같은 0 ~ 1
+                RangeSurface surface = GetRangeSurface(input);
+                float upFacing = GetRangeUpFacing(surface);
+                float3 local = TransformWorldToObject(surface.positionWS);
+                if (any(abs(local) > 0.5) || !IsRangeLayer(surface, _LayerMask)) return 0;
+
+                float side = _SideFade > 0.0 ? smoothstep(_SideFade - 0.15, _SideFade + 0.05, upFacing) : 1.0;
+                float heightFade = smoothstep(0.5, 0.4, abs(local.y));
+                float2 uv = local.xz + 0.5;
+
                 float t = _Time.y * _FlowSpeed;
 
                 // 원 중심 기준 좌표 (가장자리 = 반지름 1)
-                float2 p = i.uv * 2 - 1;
+                float2 p = uv * 2 - 1;
                 float r = length(p);
 
                 // 가장자리를 노이즈로 흔들어 매끈한 원이 아니게
-                float jitter = (Noise(i.uv * 1.3 + 0.71) - 0.5) * _EdgeJitter;
+                float jitter = (Noise(uv * 1.3 + 0.71) - 0.5) * _EdgeJitter;
                 float rj = r + jitter;
 
                 // 용암 : 두 층의 화면 속도 · 방향을 다르게 흘려 곱한다 (계속 모양이 바뀌며 끓는다)
-                float n1 = Noise(i.uv * _NoiseScale + float2(t * 0.06, t * 0.04));
-                float n2 = Noise(i.uv * _NoiseScale * 2.3 + float2(0.37 - t * 0.09, t * 0.11));
+                float n1 = Noise(uv * _NoiseScale + float2(t * 0.06, t * 0.04));
+                float n2 = Noise(uv * _NoiseScale * 2.3 + float2(0.37 - t * 0.09, t * 0.11));
                 float n = saturate(n1 * n2 * 2);
 
                 float heat = smoothstep(_CrackLow, _CrackHigh, n);
@@ -142,7 +140,7 @@ Shader "PROJECT3D/BossLavaPool"
                 float3 color = lerp(scorch, lava, lavaMask);
                 float alpha = max(lavaMask, ringMask * _RingAlpha);
 
-                return float4(color * i.color.rgb, alpha * i.color.a);
+                return float4(color, alpha * _Alpha * side * heightFade); // [변경] 정점 색 → _Alpha · 벽면 · 상자 끝
             }
             ENDHLSL
         }

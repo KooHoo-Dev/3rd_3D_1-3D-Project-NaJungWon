@@ -23,8 +23,8 @@ namespace PROJECT3D
         private const string NoiseTexPath  = Folder + "/T_BossLavaNoise.png";
 
         private const string PoolMatPath  = Folder + "/M_BossLavaPool.mat";
-        private const string FireMatPath  = Folder + "/M_BossLavaFire.mat";
-        private const string SmokeMatPath = Folder + "/M_BossLavaSmoke.mat";
+        public const string FireMatPath  = Folder + "/M_BossLavaFire.mat";  // [변경] private → public (탄 자국 불꽃이 같이 쓴다)
+        public const string SmokeMatPath = Folder + "/M_BossLavaSmoke.mat"; // [변경]
 
         private const string EruptionFxPath = Folder + "/FX_BossLavaEruption.prefab";
         private const string PoolHitPath    = PrefabFolder + "/Hit_BossLavaPool.prefab";
@@ -262,7 +262,11 @@ namespace PROJECT3D
         //  - 판정은 PoolDuration 동안 0.5초마다, 파티클은 PoolDuration 동안 뿜고 lifeTime(+1초) 동안 사라진다
         private static void CreatePoolHit()
         {
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(PoolHitPath) != null) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PoolHitPath) != null)
+            {
+                UpgradeSurfaceToBox(); // [변경] 예전(눕힌 파티클)으로 만든 장판이면 바닥 투영 상자로 바꾼다
+                return;
+            }
 
             Material poolMat = AssetDatabase.LoadAssetAtPath<Material>(PoolMatPath);
             Material fire = AssetDatabase.LoadAssetAtPath<Material>(FireMatPath);
@@ -283,16 +287,8 @@ namespace PROJECT3D
             hitSo.FindProperty("hitOncePerTarget").boolValue = false;
             hitSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // 장판 표면 : 바닥에 눕힌 큰 입자 하나 (용암 + 그을린 원). 나타났다 → 유지 → 식으며 사라짐
-            ParticleSystem surface = CreateChild(go, "LavaSurface");
-            surface.transform.localPosition = Vector3.up * 0.05f;
-            SetupMain(surface, PoolDuration + 1f, new Vector2(PoolDuration + 1f, PoolDuration + 1f), Vector2.zero, new Vector2(PoolRadius * 2.4f, PoolRadius * 2.4f), 0f);
-            ParticleSystem.MainModule surfaceMain = surface.main;
-            surfaceMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f); // 장판마다 무늬가 다르게
-            SetBurst(surface, 1);
-            SetShapeOff(surface);
-            SetAlphaFade(surface, 0.04f, 0.8f);
-            SetRenderer(surface, poolMat, ParticleSystemRenderMode.HorizontalBillboard, 0f);
+            // [변경] 장판 표면 : 눕힌 파티클 → 바닥 투영 상자 (울퉁불퉁한 바닥에 붙는다). 나타났다 → 유지 → 식으며 사라짐
+            CreateSurfaceBox(go, poolMat);
 
             // 기포 : 용암 위에서 부풀었다 터지는 작은 덩어리
             ParticleSystem bubbles = CreateChild(go, "Bubbles");
@@ -327,6 +323,45 @@ namespace PROJECT3D
 
         #endregion
 
+        // ===== 새로 추가 : 장판 표면 = 바닥 투영 상자 =====
+        private const float SurfaceHeight = 8f; // 상자 높이 (울퉁불퉁한 바닥을 위아래 절반씩 덮는다)
+
+        // 자식 LavaSurface : Cube (지름 PoolRadius × 2.4, 높이 SurfaceHeight) + BossLavaSurface (나타남 · 사라짐 · 무작위 회전)
+        private static void CreateSurfaceBox(GameObject parent, Material poolMat)
+        {
+            GameObject surface = new GameObject("LavaSurface");
+            surface.transform.SetParent(parent.transform, false);
+            surface.transform.localScale = new Vector3(PoolRadius * 2.4f, SurfaceHeight, PoolRadius * 2.4f);
+            surface.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            MeshRenderer renderer = surface.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = poolMat;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            BossLavaSurface lava = surface.AddComponent<BossLavaSurface>();
+            SerializedObject so = new SerializedObject(lava);
+            so.FindProperty("surfaceRenderer").objectReferenceValue = renderer;
+            so.FindProperty("lifeTime").floatValue = PoolDuration + 1f; // 판정 lifeTime과 같게
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 이미 있는 장판 프리팹의 LavaSurface가 파티클이면 상자로 바꾼다 (guid 유지 → 폭발 판정의 연결이 그대로)
+        private static void UpgradeSurfaceToBox()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(PoolHitPath);
+            Transform old = root.transform.Find("LavaSurface");
+            if (old != null && old.GetComponent<ParticleSystem>() != null)
+            {
+                Object.DestroyImmediate(old.gameObject);
+                CreateSurfaceBox(root, AssetDatabase.LoadAssetAtPath<Material>(PoolMatPath));
+                root.transform.Find("LavaSurface").SetAsFirstSibling();
+                PrefabUtility.SaveAsPrefabAsset(root, PoolHitPath);
+                Debug.Log($"[BossLavaAssetSetup] 용암 장판 표면을 바닥 투영 상자로 바꿈 : {PoolHitPath}");
+            }
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+        // ===== 새로 추가 끝 =====
+
         #region 용암 폭발 판정
 
         // 포격몹 판정을 복사 (범위표시 + 판정 구 모양) → 반경 · 예고 시간 · 폭발 이펙트 · 이어서 만들 장판만 바꾼다
@@ -358,9 +393,9 @@ namespace PROJECT3D
 
         #endregion
 
-        #region 파티클 설정 도우미
+        #region 파티클 설정 도우미 ([변경] 탄 자국 에셋 준비도 같이 쓰도록 public)
 
-        private static ParticleSystem CreateChild(GameObject parent, string name)
+        public static ParticleSystem CreateChild(GameObject parent, string name)
         {
             GameObject child = new GameObject(name);
             child.transform.SetParent(parent.transform, false);
@@ -368,7 +403,7 @@ namespace PROJECT3D
         }
 
         // 공통 : 한 번 재생(반복 없음) · 켜질 때 재생 · 월드 기준 · 게임 시간
-        private static void SetupMain(ParticleSystem particle, float duration, Vector2 lifetime, Vector2 speed, Vector2 size, float gravity)
+        public static void SetupMain(ParticleSystem particle, float duration, Vector2 lifetime, Vector2 speed, Vector2 size, float gravity)
         {
             particle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule main = particle.main;
@@ -392,7 +427,7 @@ namespace PROJECT3D
             emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
         }
 
-        private static void SetRate(ParticleSystem particle, float rate)
+        public static void SetRate(ParticleSystem particle, float rate)
         {
             ParticleSystem.EmissionModule emission = particle.emission;
             emission.rateOverTime = rate;
@@ -420,14 +455,14 @@ namespace PROJECT3D
             shape.rotation = new Vector3(-90f, 0f, 0f);
         }
 
-        private static void SetShapeOff(ParticleSystem particle)
+        public static void SetShapeOff(ParticleSystem particle)
         {
             ParticleSystem.ShapeModule shape = particle.shape;
             shape.enabled = false;
         }
 
         // 색 세 단계 + 알파 (처음 조금 커졌다가 → fadeStart부터 사라짐)
-        private static void SetColorOverLifetime(ParticleSystem particle, Color start, Color middle, Color end, float fadeStart)
+        public static void SetColorOverLifetime(ParticleSystem particle, Color start, Color middle, Color end, float fadeStart)
         {
             Gradient gradient = new Gradient();
             gradient.SetKeys(
@@ -452,7 +487,7 @@ namespace PROJECT3D
             color.color = gradient;
         }
 
-        private static void SetSizeOverLifetime(ParticleSystem particle, float start, float end)
+        public static void SetSizeOverLifetime(ParticleSystem particle, float start, float end)
         {
             ParticleSystem.SizeOverLifetimeModule size = particle.sizeOverLifetime;
             size.enabled = true;
@@ -460,7 +495,7 @@ namespace PROJECT3D
         }
 
         // Stretch(꼬리 늘이기)면 velocityScale만큼 진행 방향으로 늘린다 (솟구치는 용암 줄기)
-        private static void SetRenderer(ParticleSystem particle, Material material, ParticleSystemRenderMode mode, float velocityScale)
+        public static void SetRenderer(ParticleSystem particle, Material material, ParticleSystemRenderMode mode, float velocityScale)
         {
             ParticleSystemRenderer renderer = particle.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = material;

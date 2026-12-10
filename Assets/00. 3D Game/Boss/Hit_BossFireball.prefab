@@ -14872,8 +14872,12 @@ MonoBehaviour:
   rangeGizmoColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   spawnTime: 0.3
   speed: 25
+  blockMask:
+    serializedVersion: 2
+    m_Bits: 3072
   explodePrefab: {fileID: 4477049441316593760, guid: 193b6777556fb5b45a5437539003e557, type: 3}
   warningSphere: {fileID: 7300000000000000005, guid: ec542ded019143579ef051941e651b13, type: 3}
+  burnScarPrefab: {fileID: 4336647899150474844, guid: 09f61a41433dc084088aa683e230f925, type: 3}
 --- !u!1001 &2226754013421734724
 PrefabInstance:
   m_ObjectHideFlags: 0

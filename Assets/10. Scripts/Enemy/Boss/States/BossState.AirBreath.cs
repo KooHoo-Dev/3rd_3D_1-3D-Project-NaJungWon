@@ -111,6 +111,7 @@ namespace PROJECT3D
 
             // 3. 화염 비행 : 선 위를 빠르게 날며 바로 앞 바닥에 브레스
             Controller.SetUnstoppable(true);
+            Controller.IsAttacking = true; // 새로 추가 : 범위표시가 다 찼다 → 화염 비행 동안은 경직으로 안 끊김
             Controller.PatternMoveSpeed = strafeSpeed; // 높이 맞추기도 이 속도에 맞춰 빨라진다 (언덕 위를 지날 때)
             Controller.PlayAnim(Animator.StringToHash(strafeAnim), fadeTime);
             breathHit = Controller.SpawnHit(breathPrefab, GetFirePoint(), lineDirection, damageRate) as BossBreathHit;
@@ -127,6 +128,7 @@ namespace PROJECT3D
 
             // 4. 끝
             EndStrafe();
+            Controller.IsAttacking = false; // 새로 추가
             return typeof(BossIdleState);
         }
 

@@ -126,6 +126,8 @@ namespace PROJECT3D
             BossBreathAssetSetup.Setup(); // 새로 추가 : 브레스 (부채꼴 범위표시 · 불꽃 판정)
             CreatePushHit(); // 새로 추가 : 이륙 · 포효 밀어내기 (데미지 0)
             BossLavaAssetSetup.Setup(); // 새로 추가 : 발악 용암 분출 (텍스처 · 머티리얼 · 이펙트 · 폭발 · 장판)
+            BossBurnAssetSetup.Setup(); // 새로 추가 : 화염 공격 탄 자국 (용암 불 · 연기 머티리얼을 같이 쓰므로 용암 다음)
+            BossImpactFxAssetSetup.Setup(); // 새로 추가 : 점프슬램 · 밀어내기 · 회전 밀어내기 범위 이펙트 (판정 프리팹을 만든 뒤에 연결)
         }
 
         // ===== 새로 추가 : 돌진 패턴 판정 2개 =====
@@ -291,7 +293,7 @@ namespace PROJECT3D
             hitSo.FindProperty("duration").floatValue = 0.1f;
             hitSo.FindProperty("tickInterval").floatValue = 0.05f;
             hitSo.FindProperty("lifeTime").floatValue = 0f;
-            hitSo.FindProperty("followOwner").boolValue = true;
+            hitSo.FindProperty("followOwner").boolValue = false; // [변경] true → false : 따라가면 이륙할 때 밀어내기 이펙트가 보스를 따라 떠오른다 (판정은 0.1초뿐이라 제자리로 충분)
             hitSo.FindProperty("hitOncePerTarget").boolValue = true;
             hitSo.ApplyModifiedPropertiesWithoutUndo();
 

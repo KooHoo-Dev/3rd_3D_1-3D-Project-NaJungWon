@@ -15,6 +15,7 @@ namespace PROJECT3D
     //  - 좁은 골목에 숨었을 때 쓰는 원거리 패턴 → blockedWeightRate를 크게 (위에서 떨어지므로 골목 안까지 들어간다)
     //  - 판정 : Hit_BossFireball (BossFireballHit) → 착탄 때 Hit_BossFireballExplode (SummonHit) → 모두 HitUnit
     //  - 끊기면(경직 · 페이즈 전환) 아직 안 날아간 화염구는 사라지고, 날아가는 중인 것은 그대로 떨어진다
+    //  - [변경] 발악 때는 멈추지 않는다 : 화염구 생성 → 발사를 뒤에서 따로 돌리고 패턴은 바로 끝 (그동안 이동 · 브레스 · 돌진 · 점프 등이 나온다)
     public class BossFireballState : BossPatternState
     {
         [Header("정신 집중 (애니메이션)")]
@@ -47,8 +48,22 @@ namespace PROJECT3D
 
         private readonly List<BossFireballHit> fireballs = new List<BossFireballHit>(); // 이번 패턴에 만든 화염구
 
+        // ===== 새로 추가 : 발악 화염구 (패턴과 따로 도는 생성 → 발사) =====
+        private CancellationTokenSource rageCts;                                             // 돌고 있으면 null 아님
+        private readonly List<BossFireballHit> rageFireballs = new List<BossFireballHit>(); // 발악 때 만든 화염구 (패턴 Exit가 건드리지 않게 따로)
+
+        // 발악 화염구가 아직 돌고 있으면 다시 뽑지 않는다 (겹쳐서 두 줄로 쏘지 않게)
+        public override bool CanPick() => rageCts == null;
+
+        private void OnDisable()
+        {
+            StopRageBarrage(); // 보스가 꺼지거나 사라지면 같이 멈춘다
+        }
+        // ===== 새로 추가 끝 =====
+
         public override void Enter()
         {
+            if (IsRage && Controller.IsFlying == false) return; // [변경] 발악 : 멈추지도, 몸을 고정하지도 않는다
             Controller.IsManualRotation = true; // [변경] 몸 방향은 이 패턴이 정한다 (시작할 때 대상 쪽으로 돌린 뒤 고정)
             Controller.StopMove();
             fireballs.Clear();
@@ -58,6 +73,13 @@ namespace PROJECT3D
         {
             // [변경] 날고 있으면 공중 값 사용
             bool isAir = Controller.IsFlying;
+
+            // [변경] 발악 : 생성 → 발사는 뒤에서 따로 돌리고 바로 Idle로 (이동 · 다른 패턴이 이어서 나온다)
+            if (IsRage && isAir == false)
+            {
+                StartRageBarrage();
+                return typeof(BossIdleState);
+            }
             // [변경] 공중은 선회하며 쏘므로 집중 애니 · 대상 쪽 돌기 없음 (선회 중 Fly 애니는 이동 애니가 알아서 튼다)
             if (isAir == false)
             {
@@ -70,7 +92,8 @@ namespace PROJECT3D
             float warning  = (isAir ? airWarningTime : warningTime) / PatternSpeed;
             for (int i = 0; i < total; i++)
             {
-                SpawnFireball(warning);
+                BossFireballHit fireball = SpawnFireball(warning); // [변경] 만든 화염구를 돌려받아 목록에
+                if (fireball != null) fireballs.Add(fireball);
                 if (i < total - 1) await WaitAsync(interval, isAir, token); // [변경] 공중이면 기다리는 동안 선회
             }
 
@@ -88,14 +111,69 @@ namespace PROJECT3D
         public override void Exit()
         {
             // 끊겼으면 아직 안 날아간 화염구는 없앤다 (정상 종료면 이미 다 떨어져서 아무것도 안 함)
-            for (int i = 0; i < fireballs.Count; i++)
-            {
-                BossFireballHit fireball = fireballs[i];
-                if (fireball != null && fireball.gameObject.activeSelf && fireball.IsLaunched == false) fireball.Cancel();
-            }
+            CancelUnlaunched(fireballs); // [변경] 발악 화염구와 같이 쓰려고 함수로
             fireballs.Clear();
             Controller.EndManualRotation();
         }
+
+        // ===== 새로 추가 : 발악 화염구 =====
+        private void StartRageBarrage()
+        {
+            StopRageBarrage();
+            rageCts = new CancellationTokenSource();
+            RageBarrageAsync(rageCts.Token).Forget();
+        }
+
+        // rageCount개를 spawnInterval 간격으로 (보스가 움직이면 생성 자리도 따라 움직인다)
+        private async UniTaskVoid RageBarrageAsync(CancellationToken token)
+        {
+            rageFireballs.Clear();
+            float interval = spawnInterval / PatternSpeed;
+            float warning  = warningTime / PatternSpeed;
+            try
+            {
+                for (int i = 0; i < rageCount; i++)
+                {
+                    if (IsBossDead()) break; // 죽으면 그만
+
+                    BossFireballHit fireball = SpawnFireball(warning);
+                    if (fireball != null) rageFireballs.Add(fireball);
+                    if (i < rageCount - 1) await Controller.WaitSecondsAsync(interval, token);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return; // StopRageBarrage가 이미 정리했다
+            }
+
+            if (IsBossDead()) CancelUnlaunched(rageFireballs); // 죽었으면 아직 안 날아간 화염구는 없앤다
+            rageFireballs.Clear();
+            rageCts?.Dispose();
+            rageCts = null; // 다 만들었으면 다시 뽑힐 수 있다 (날아가는 중인 것은 그대로 떨어진다)
+        }
+
+        // 도중에 멈추기 : 아직 안 날아간 화염구는 없앤다
+        private void StopRageBarrage()
+        {
+            if (rageCts == null) return;
+            rageCts.Cancel();
+            rageCts.Dispose();
+            rageCts = null;
+            CancelUnlaunched(rageFireballs);
+            rageFireballs.Clear();
+        }
+
+        private bool IsBossDead() => Controller.Boss != null && Controller.Boss.BaseStat.IsDead;
+
+        private static void CancelUnlaunched(List<BossFireballHit> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                BossFireballHit fireball = list[i];
+                if (fireball != null && fireball.gameObject.activeSelf && fireball.IsLaunched == false) fireball.Cancel();
+            }
+        }
+        // ===== 새로 추가 끝 =====
 
         // ===== 새로 추가 : 화염구 사이 기다리기 (공중이면 그동안 선회) =====
         private async UniTask WaitAsync(float seconds, bool isAir, CancellationToken token)
@@ -140,10 +218,10 @@ namespace PROJECT3D
         // ===== 새로 추가 끝 =====
 
         // 몸 위 랜덤 자리에 화염구 하나 → 지금 대상 발밑을 착탄 지점으로
-        private void SpawnFireball(float warning) // [변경] 범위표시 시간을 받음 (땅 / 공중)
+        private BossFireballHit SpawnFireball(float warning) // [변경] 범위표시 시간을 받음 (땅 / 공중) · 만든 화염구를 돌려준다 (목록은 부른 쪽이)
         {
             CombatEntity target = Controller.Target;
-            if (target == null) return;
+            if (target == null) return null;
 
             Vector2 circle = UnityEngine.Random.insideUnitCircle * Controller.BodyRadius;
             Vector3 spawnPoint = Controller.transform.position
@@ -153,10 +231,10 @@ namespace PROJECT3D
             landPoint.y = Controller.GetStandHeight(landPoint) + groundOffset; // 그 칸의 밟는 높이 (바위 위면 그 위)
 
             BossFireballHit fireball = Controller.SpawnHit(fireballPrefab, spawnPoint, landPoint - spawnPoint, damageRate) as BossFireballHit;
-            if (fireball == null) return;
+            if (fireball == null) return null;
 
             fireball.Begin(landPoint, warning); // [변경]
-            fireballs.Add(fireball);
+            return fireball;
         }
 
         // 아직 풀로 안 돌아간(= 안 떨어진) 화염구가 있는지

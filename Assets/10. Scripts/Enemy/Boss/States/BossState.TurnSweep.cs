@@ -31,6 +31,7 @@ namespace PROJECT3D
         [SerializeField] private HitUnit sweepHitPrefab;     // Assets/00. 3D Game/Boss/Hit_BossTurnSweep
         [SerializeField] private float   damageRate = 0.5f;  // 표의 Damage × 이 값 (약하게)
         [SerializeField] private float   hitTime    = 0.25f; // 이 진행률에 판정 생성
+        [SerializeField] private bool    invertEffectSpin = false; // 새로 추가 : 이펙트(aura_dust) 소용돌이가 도는 방향과 반대로 돌면 켠다
 
         public override bool IsReactive => true;
 
@@ -45,6 +46,7 @@ namespace PROJECT3D
         public override void Enter()
         {
             Controller.IsManualRotation = true; // 몸 회전은 이 패턴이 직접
+            Controller.IsAttacking = true;      // 새로 추가 : 범위표시 없이 바로 휩쓰는 짧은 패턴 → 전체가 공격 (경직으로 안 끊김)
         }
 
         public override async UniTask<Type> RunAsync(CancellationToken token)
@@ -76,7 +78,9 @@ namespace PROJECT3D
                 if (isHitSpawned == false && time >= hitTime)
                 {
                     isHitSpawned = true;
-                    Controller.SpawnHit(sweepHitPrefab, Controller.transform.position, Controller.transform.forward, damageRate);
+                    HitUnit sweep = Controller.SpawnHit(sweepHitPrefab, Controller.transform.position, Controller.transform.forward, damageRate); // [변경] 이펙트 회전 방향을 넣으려고 받아 둔다
+                    float spin = (angle >= 0f ? 1f : -1f) * (invertEffectSpin ? -1f : 1f); // 새로 추가 : 오른쪽으로 돌면 1, 왼쪽이면 -1
+                    if (sweep is SummonHit summon) summon.SetEffectSpin(spin);           // 새로 추가
                 }
 
                 await UniTask.Yield(PlayerLoopTiming.Update, token);

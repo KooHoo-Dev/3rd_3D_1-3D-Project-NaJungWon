@@ -90,6 +90,7 @@ namespace PROJECT3D
                 waited += WorldClock.Instance.DeltaTime;
             }
             ShowSector(1f); // 브레스 동안 다 찬 채로 둔다
+            Controller.IsAttacking = true; // 새로 추가 : 범위표시가 다 찼다 → 여기부터 공격 (경직으로 안 끊김)
 
             // 2. 브레스 애니 → breathStart ~ breathEnd 동안 고개를 왔다갔다 하며 불을 뿜는다
             int breathHash = Animator.StringToHash(breathAnim);
@@ -118,6 +119,7 @@ namespace PROJECT3D
             }
 
             StopBreath();
+            Controller.IsAttacking = false; // 새로 추가
             return typeof(BossIdleState);
         }
 

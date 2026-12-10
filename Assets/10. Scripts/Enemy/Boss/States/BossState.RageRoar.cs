@@ -21,7 +21,8 @@ namespace PROJECT3D
         protected override async UniTask PlayChangeAsync(CancellationToken token)
         {
             // 공중에 있었으면 먼저 착지
-            if (Controller.Phase == BossPhase.Air)
+            //  [변경] Phase == Air → IsFlying : 경직 연출(추락)로 이미 바닥이면 착지 모션 없이 바로 포효
+            if (Controller.IsFlying)
             {
                 Controller.SetFlying(false); // 새로 추가 : 바닥 높이로 내려온다
                 await Controller.PlayAnimAsync(LANDING, fadeTime, token);
@@ -31,6 +32,7 @@ namespace PROJECT3D
             await Controller.PlayAnimAsync(ROAR, fadeTime, token);
             await Controller.WaitAnimAsync(ROAR, pushTiming, token);
             PushPlayers();
+            if (Controller.TryGetComponent(out BossRageGlow rageGlow)) rageGlow.Ignite(); // 새로 추가 : 포효 + 밀어내기와 함께 몸이 달아오르기 시작
             await Controller.WaitAnimAsync(ROAR, 1f, token);
 
             Controller.AnimSpeed = rageAnimSpeed; // 이후 모든 패턴이 빨라진다

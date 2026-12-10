@@ -6,6 +6,7 @@ namespace PROJECT3D
     //  - 무적       : 페이즈 전환 중에는 데미지를 받지 않는다
     //  - 체력 잠금   : 페이즈 경계(50% / 20%)에서 체력이 멈춘다 → 한 방에 페이즈를 건너뛰지 않는다
     //  - 페이즈 전환 : 경계에 닿으면 BossController에게 전환 상태를 시킨다
+    //                  [변경] 바로 끊지 않고 예약 + 즉시 무적 → 공격 중이면 공격이 끝난 뒤 경직 연출 → 전환 연출
     //  - 경직       : 한 번에 최대 체력의 일정 % 이상 맞으면 경직 시도 (되는지는 BossController.TryStagger가 판단)
     //  - 사망       : 보상은 바로, 풀 반납은 사망 모션이 끝난 뒤 (BossDeadState)
     public class Boss : Enemy
@@ -97,14 +98,16 @@ namespace PROJECT3D
             if (isAirPhaseStarted == false && Stat.Hp <= Mathf.CeilToInt(Unit.MaxHp * airPhaseHpRate))
             {
                 isAirPhaseStarted = true;
-                BossController.ForceChange(typeof(BossTakeOffState));
+                IsInvincible = true; // 새로 추가 : 예약 순간부터 무적 (전환 상태가 끝날 때 꺼진다)
+                BossController.RequestPhaseChange(typeof(BossTakeOffState)); // [변경] ForceChange → 예약
                 return true;
             }
 
             if (isRagePhaseStarted == false && Stat.Hp <= Mathf.CeilToInt(Unit.MaxHp * ragePhaseHpRate))
             {
                 isRagePhaseStarted = true;
-                BossController.ForceChange(typeof(BossRageRoarState));
+                IsInvincible = true; // 새로 추가
+                BossController.RequestPhaseChange(typeof(BossRageRoarState)); // [변경] ForceChange → 예약
                 return true;
             }
 

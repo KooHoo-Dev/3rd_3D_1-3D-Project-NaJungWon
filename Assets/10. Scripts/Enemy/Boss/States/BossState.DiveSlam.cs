@@ -106,6 +106,7 @@ namespace PROJECT3D
             }
 
             // 3. 급강하 : 수평은 일정하게, 높이는 갈수록 빠르게 (t²) → 내리꽂는 느낌
+            Controller.IsAttacking = true; // 새로 추가 : 급강하부터 착지까지는 경직으로 안 끊김 (정지 비행 · 솟구치기까지는 끊긴다 → 공중 경직 추락)
             Controller.PlayAnim(FALLING, fadeTime); // [변경]
             Vector3 diveStart = body.position;
             bool isLandingPlayed = false;
@@ -132,6 +133,7 @@ namespace PROJECT3D
             Controller.SetFlying(false);
             Controller.IsHeightLocked = false;
             Controller.SetUnstoppable(false);
+            Controller.IsAttacking = false; // 새로 추가 : 착지했다 → 바닥에 머무는 동안(딜 타이밍)은 경직 가능
 
             // 4. 바닥에 머문다 (딜 타이밍) → 제자리 이륙 (밀어내기)
             await Controller.WaitAnimAsync(LANDING, 1f, token);

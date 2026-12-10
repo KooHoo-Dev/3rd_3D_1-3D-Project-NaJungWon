@@ -24,6 +24,7 @@ namespace PROJECT3D
         [Header("폭발 / 범위표시")]
         [SerializeField] private HitUnit explodePrefab;                  // 착탄 자리에 만들 폭발 범위 (SummonHit)
         [SerializeField] private ArtilleryRangeIndicator warningSphere; // Prefab/RangeIndicator/ArtilleryRangeIndicator (프리팹 에셋이면 내 자식으로 생성)
+        [SerializeField] private BossBurnScar burnScarPrefab;            // 새로 추가 : 폭발 자리에 남길 탄 자국 (Boss/Burn/FX_BossBurnScar. 없으면 생략)
 
         private FireballState state;
         private Vector3 landPoint;    // 착탄 지점
@@ -145,6 +146,7 @@ namespace PROJECT3D
             transform.position = position;
             HitUnit explosion = SpawnHit(explodePrefab, position, Vector3.forward);
             if (explosion is SummonHit summon) summon.SetDelay(0f);
+            if (explodePrefab != null) BossBurnScar.SpawnCircle(burnScarPrefab, position, explodePrefab.HitRadius); // 새로 추가 : 폭발 범위만큼 바닥이 타오른다
             ReturnToPool();
         }
 

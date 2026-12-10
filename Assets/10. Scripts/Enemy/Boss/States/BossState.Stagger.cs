@@ -38,10 +38,22 @@ namespace PROJECT3D
         {
             if (Controller.IsFlying) return await FallAsync(token); // 새로 추가
 
+            await PlayHitAsync(token); // [변경] 페이즈 전환도 같이 쓰게 분리
+            return typeof(BossIdleState);
+        }
+
+        // 새로 추가 : 경직 모션만 (지상 = 휘청, 공중 = 추락 → 바닥에 쿵). 페이즈 전환 상태가 전환 연출 전에 빌려 쓴다
+        //  - 공중이어도 바닥 무방비 · 재이륙은 하지 않는다 (그건 경직 상태 RunAsync에서만)
+        public async UniTask PlayHitAsync(CancellationToken token)
+        {
+            if (Controller.IsFlying)
+            {
+                await FallToGroundAsync(token);
+                return;
+            }
+
             await Controller.PlayAnimAsync(GET_HIT, fadeTime, token);
             await Controller.WaitAnimAsync(GET_HIT, 1f, token);
-
-            return typeof(BossIdleState);
         }
 
         // 새로 추가 : 끊겨도(사망 · 페이즈 전환) 높이 잠금이 남지 않게
@@ -52,6 +64,20 @@ namespace PROJECT3D
 
         // ===== 새로 추가 : 공중 경직 =====
         private async UniTask<Type> FallAsync(CancellationToken token)
+        {
+            await FallToGroundAsync(token); // [변경] 추락 → 쿵 부분을 분리 (페이즈 전환도 같이 쓴다)
+
+            // 무방비
+            Controller.PlayAnim(IDLE, fadeTime);
+            await Controller.WaitSecondsAsync(downTime, token);
+
+            // 다시 이륙 (공중 페이즈일 때만. 그사이 페이즈가 바뀌었으면 그대로 바닥)
+            if (Controller.Phase == BossPhase.Air) await Controller.FlyUpAsync(token);
+            return typeof(BossIdleState);
+        }
+
+        // 새로 추가 : 맞고 바닥까지 추락 → 쿵 → 휘청 (FallAsync에서 분리)
+        private async UniTask FallToGroundAsync(CancellationToken token)
         {
             Transform body = Controller.transform;
 
@@ -91,15 +117,9 @@ namespace PROJECT3D
             }
             Controller.IsHeightLocked = false;
 
-            // 쿵 → 휘청 → 무방비
+            // 쿵 → 휘청
             await Controller.PlayAnimAsync(LAND_HIT, fadeTime, token);
             await Controller.WaitAnimAsync(LAND_HIT, 1f, token);
-            Controller.PlayAnim(IDLE, fadeTime);
-            await Controller.WaitSecondsAsync(downTime, token);
-
-            // 다시 이륙 (공중 페이즈일 때만. 그사이 페이즈가 바뀌었으면 그대로 바닥)
-            if (Controller.Phase == BossPhase.Air) await Controller.FlyUpAsync(token);
-            return typeof(BossIdleState);
         }
         // ===== 새로 추가 끝 =====
     }

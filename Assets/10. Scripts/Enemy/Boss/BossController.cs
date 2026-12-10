@@ -47,7 +47,8 @@ namespace PROJECT3D
         // 새로 추가 : 테스트용 대상. 하이어라키에서 끌어다 넣으면 이 대상을 노린다 (비우면 기본 = 로컬 플레이어)
         [Header("테스트")]
         [SerializeField] private CombatEntity testTarget;
-        [SerializeField] private BossPhase phase = BossPhase.Ground; // 새로 추가 : 지금 페이즈. 실행 중에도 인스펙터에서 바꾸면 다음 패턴부터 그 페이즈 패턴만 뽑는다
+        [SerializeField] private BossPhase phase = BossPhase.Ground; // 새로 추가 : 지금 페이즈. [변경] 실행 중 인스펙터에서 Air / Rage로 바꾸면 전환 연출(이륙 · 분노 포효 + 밀어내기)부터 한다 (Ground는 바로)
+        private BossPhase appliedPhase; // 새로 추가 : 코드가 마지막으로 정한 페이즈 (phase와 다르면 인스펙터에서 바꾼 것)
         private BossPhase startPhase; // 새로 추가 : 시작 페이즈 (인스펙터 값). 풀에서 다시 나올 때 이 값으로 되돌린다
         [SerializeField] private bool testStagger; // 새로 추가 : 체크하면 바로 경직 (쿨타임 무시, 체크는 자동으로 꺼진다). 공중이면 추락 → 바닥 → 재이륙
 
@@ -108,6 +109,7 @@ namespace PROJECT3D
 
         private float nextStaggerTime; // 이 시각(WorldClock.ElapsedTime) 이후부터 다시 경직 가능
         private bool  isUnstoppable;   // 넉백 · 지형 밀어내기 무시 중 (페이즈 전환 등)
+        private Type  pendingPhaseChange; // 새로 추가 : 예약된 페이즈 전환 상태 (공격 중이면 공격이 끝난 뒤 시작)
         // ===== 새로 추가 끝 =====
 
         private CancellationTokenSource loopCts; // 지금 돌고 있는 상태 루프를 끊는 용도
@@ -115,7 +117,7 @@ namespace PROJECT3D
 
         public Boss      Boss         { get; private set; } // 새로 추가 : 보스 본체 (무적 등을 상태가 켠다)
         public override bool IsUnstoppable => isUnstoppable; // 새로 추가 : Enemy.Knockback이 확인한다
-        public BossPhase Phase        { get => phase; set => phase = value; } // [변경] 인스펙터에서 보고 바꿀 수 있게 필드로
+        public BossPhase Phase        { get => phase; set { phase = value; appliedPhase = value; } } // [변경] 인스펙터에서 보고 바꿀 수 있게 필드로. [변경] 인스펙터 변경 감지용으로 appliedPhase도 같이
         public BossState CurrentState { get; private set; }
         public float     AnimSpeed    { get; set; } = 1f; // 애니메이션 속도 배율 (발악 때 올림)
         public float     PatternAnimSpeedRate { get; set; } = 1f; // 새로 추가 : 패턴이 잠깐 애니를 빠르게 (착지 등). AnimSpeed에 곱한다. 패턴 Exit에서 1로
@@ -125,6 +127,7 @@ namespace PROJECT3D
         public bool IsBlocked => blockedTimer >= blockedTime; // 새로 추가 : 쫓아가다 막혀서 못 다가가는 중 (좁은 골목 입구 등)
         public float BodyRadius => bodyRadius;           // 새로 추가 : 몸 반경 (화염구 생성 자리 등)
         public bool IsHeightLocked { get; set; }         // 새로 추가 : 켜면 바닥 높이 맞추기 멈춤 (점프 중에는 패턴이 높이를 직접 정한다)
+        public bool IsAttacking { get; set; }            // 새로 추가 : 실제 공격 중 (범위표시가 다 찬 뒤 ~ 공격 끝). 켜져 있으면 경직 안 됨 · 페이즈 전환은 끝날 때까지 기다린다. 상태가 바뀌면 자동으로 꺼진다
         public bool IsFlying { get; private set; }       // 새로 추가 : 떠 있는 중 (켜면 바닥 + flyHeight까지 떠오른다). Phase가 Air여도 추락해 있으면 false
         public float PatternMoveSpeed { get; set; }      // 새로 추가 : 0보다 크면 이동 속도를 이 값으로 (돌진). 바닥 높이 따라가는 속도도 같이 빨라져서 경사를 따라간다
 
@@ -217,6 +220,7 @@ namespace PROJECT3D
             // 새로 추가 : 보스 본체 + 기절 · 속박 무시 (대신 경직. 둔화 · 방어력 감소는 받는다)
             Boss = GetComponent<Boss>();
             startPhase = phase; // 새로 추가
+            appliedPhase = phase; // 새로 추가
             if (Boss == null) Debug.LogWarning($"[BossController] {name}에 Boss 컴포넌트가 없습니다 (Enemy 대신 Boss를 붙이세요)");
             Enemy.Status.IgnoreCc = true;
 
@@ -251,6 +255,8 @@ namespace PROJECT3D
             PatternMoveSpeed = 0f;    // 새로 추가
             IsFlying = false;         // 새로 추가
             testStagger = false;      // 새로 추가
+            IsAttacking = false;      // 새로 추가
+            pendingPhaseChange = null; // 새로 추가
             isNewOrbit = true;        // 새로 추가
         }
 
@@ -272,6 +278,12 @@ namespace PROJECT3D
             if (IsFlying) FlattenBodyTilt(); // 새로 추가 : 날고 있으면 아래 지형 경사를 따라 기울지 않는다
             else UpdateBodyTilt(); // 새로 추가 : 보스 Update가 부모 Update를 안 써서 기울기가 빠져 있었다
             if (Enemy.BaseStat.IsDead) return;
+
+            // 새로 추가 : 실행 중 인스펙터에서 페이즈를 바꿨으면 전환 연출부터
+            if (phase != appliedPhase) StartTestPhaseChange();
+
+            // 새로 추가 : 예약된 페이즈 전환 → 공격 중이 아니면 시작 (공격 중이면 공격이 끝나는 프레임에)
+            if (pendingPhaseChange != null && IsAttacking == false) StartPendingPhaseChange();
 
             // 새로 추가 : 테스트 경직 (인스펙터 체크)
             if (testStagger)
@@ -295,6 +307,41 @@ namespace PROJECT3D
 
         #region 상태 전이
 
+        // 새로 추가 : 인스펙터에서 바꾼 페이즈로 전환 (Air → 이륙, Rage → 분노 포효. 페이즈 값은 전환 상태가 끝날 때 바뀐다)
+        //  - 테스트용. 체력 경계로 넘어가는 전환(Boss.TryStartPhaseChange)과 같은 상태를 쓴다
+        private void StartTestPhaseChange()
+        {
+            BossPhase target = phase;
+            phase = appliedPhase; // 전환 연출이 끝날 때까지는 원래 페이즈
+
+            if (target == BossPhase.Air) RequestPhaseChange(typeof(BossTakeOffState));       // [변경] ForceChange → 예약 (체력 경계와 같은 흐름)
+            else if (target == BossPhase.Rage) RequestPhaseChange(typeof(BossRageRoarState)); // [변경]
+            else Phase = target; // Ground는 연출 없이 바로
+        }
+
+        // ===== 새로 추가 : 페이즈 전환 예약 =====
+        // 체력 경계에 닿으면 Boss가 부른다. 공격 중이면 공격이 끝날 때까지 기다렸다가, 하던 패턴을 끊고 전환 상태로
+        //  (전환 상태가 경직 연출 → 전환 연출 순으로 한다. 무적은 Boss가 예약 순간 켠다)
+        public void RequestPhaseChange(Type phaseChangeState)
+        {
+            if (Enemy.BaseStat.IsDead) return;
+            pendingPhaseChange = phaseChangeState;
+        }
+
+        private void StartPendingPhaseChange()
+        {
+            Type next = pendingPhaseChange;
+            pendingPhaseChange = null;
+            ForceChange(next);
+        }
+
+        // 다른 상태가 가진 동작을 빌려 쓸 때 (페이즈 전환이 경직 연출을 빌린다)
+        public T GetState<T>() where T : BossState
+        {
+            return stateDic.TryGetValue(typeof(T), out BossState state) ? state as T : null;
+        }
+        // ===== 새로 추가 끝 =====
+
         // 밖에서 상태를 강제로 바꾼다 (지금 상태는 즉시 끊긴다)
         public void ForceChange(Type stateType)
         {
@@ -315,6 +362,7 @@ namespace PROJECT3D
 
             if (CurrentState != null) CurrentState.Exit();
             CurrentState = null;
+            IsAttacking = false; // 새로 추가 : 끊긴 패턴의 공격 표시가 남지 않게
         }
 
         // 상태 루프 : 상태 하나를 끝까지 실행 → 돌려준 Type의 상태로 → 반복
@@ -332,6 +380,7 @@ namespace PROJECT3D
                 }
 
                 CurrentState = state;
+                IsAttacking = false; // 새로 추가 : 상태가 바뀌면 공격 표시는 꺼진 채로 시작
                 state.Enter();
 
                 try
@@ -942,9 +991,11 @@ namespace PROJECT3D
         // 경직 시도 (Boss가 부른다. 무적 · 사망 확인은 Boss가 먼저 한다)
         //  - 쿨타임 중이면 무시 (멀티에서 큰 공격이 몰려도 계속 휘청이지 않게)
         //  - 대기(Idle) 중이거나, 경직 가능한 패턴 중일 때만 (페이즈 전환 · 경직 · 사망 중에는 안 됨)
+        //  - [변경] 패턴은 범위표시 중에만 끊긴다 : 실제 공격 중(IsAttacking)에는 안 됨. 페이즈 전환이 예약돼 있어도 안 됨
         public void TryStagger()
         {
             if (WorldClock.Instance.ElapsedTime < nextStaggerTime) return;
+            if (IsAttacking || pendingPhaseChange != null) return; // 새로 추가
 
             bool canStagger = CurrentState is BossIdleState
                               || (CurrentState is BossPatternState pattern && pattern.CanStagger);

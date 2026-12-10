@@ -7,6 +7,8 @@ using UnityEngine;
 namespace PROJECT3D
 {
     // 페이즈 전환 상태의 공통 부모 (이륙 / 분노 포효)
+    //  - [변경] 체력 경계에서 바로 오지 않고 예약 → 공격이 끝난 뒤 들어온다 (BossController.RequestPhaseChange)
+    //  - [변경] 순서 : 경직 연출(지상 휘청 · 공중 추락) → 전환 연출 → 다음 페이즈
     //  - 들어오면 무적 + 넉백 무시, 나가면 해제 (중간에 끊겨도 Exit에서 해제된다)
     //  - 자식은 PlayChangeAsync에서 연출을 하고, 원하는 시점에 PushPlayers()를 부른다
     //  - 연출이 끝나면 다음 페이즈로 바꾸고 Idle로
@@ -27,6 +29,10 @@ namespace PROJECT3D
 
         public override async UniTask<Type> RunAsync(CancellationToken token)
         {
+            // 새로 추가 : 먼저 경직 연출 (하던 패턴은 이미 끊겼다)
+            BossStaggerState stagger = Controller.GetState<BossStaggerState>();
+            if (stagger != null) await stagger.PlayHitAsync(token);
+
             await PlayChangeAsync(token);
             Controller.Phase = NextPhase;
             return typeof(BossIdleState);
@@ -36,6 +42,7 @@ namespace PROJECT3D
         {
             if (Controller.Boss != null) Controller.Boss.IsInvincible = false;
             Controller.SetUnstoppable(false);
+            Controller.IsHeightLocked = false; // 새로 추가 : 추락 중에 끊겨도 높이 잠금이 남지 않게
         }
 
         // 자식 : 전환 연출 (애니메이션 재생, 밀어내기 시점)

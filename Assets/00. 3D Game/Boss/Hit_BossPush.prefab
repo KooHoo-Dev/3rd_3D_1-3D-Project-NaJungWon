@@ -29,7 +29,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.SummonHit
   hitShape: 1
-  hitRadius: 10
+  hitRadius: 15
   hitHeight: 4
   hitDepth: 0.5
   impactEffect: {fileID: 0}
@@ -55,9 +55,11 @@ MonoBehaviour:
   duration: 0.1
   tickInterval: 0.05
   lifeTime: 0
-  explodeEffect: {fileID: 0}
-  followOwner: 1
+  explodeEffect: {fileID: 3321512445485633934, guid: 0bb82d483c7da524bb87e94f49e3ad32, type: 3}
+  followOwner: 0
   hitOncePerTarget: 1
+  afterHitPrefab: {fileID: 0}
+  afterHitDamageRate: 0.2
   warningSphere: {fileID: 0}
   warningDome: {fileID: 0}
 --- !u!114 &3862836967450211704

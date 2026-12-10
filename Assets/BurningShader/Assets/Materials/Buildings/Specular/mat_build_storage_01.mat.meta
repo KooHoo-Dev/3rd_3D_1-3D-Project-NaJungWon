@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 34b650a7b3d7c8c488c3579f044454b9
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 157589
+  packageName: Burning Shader
+  packageVersion: 1.3.5
+  assetPath: Assets/BurningShader/Assets/Materials/Buildings/Specular/mat_build_storage_01.mat
+  uploadId: 701343

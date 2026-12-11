@@ -13,6 +13,7 @@ namespace PROJECT3D
         [SerializeField] private float tickInterval = 0.5f; // 지속형일 때 판정 간격
         [SerializeField] private float lifeTime = 0f;       // 판정이 끝나도 이 시간(초)까지는 남아 있다 (베기 이펙트를 보여줄 시간. 0 = 판정 끝나면 바로 사라짐)
         [SerializeField] private ParticleEffect explodeEffect; // 부모(HitUnit)에서 옮김 : 첫 판정 순간 중심에 터뜨릴 폭발 이펙트 (없으면 생략)
+        [SerializeField] private BossBurnScar burnScarPrefab;  // 새로 추가 : 첫 판정 순간 판정 반경만큼 바닥이 타오른다 (보스 점프 내려찍기). EnableBurnScar를 부른 때만
 
         [Header("움직임 / 판정 방식")]
         [SerializeField] private bool followOwner = false;      // 켜면 주인을 따라 움직인다 (끄면 생긴 좌표에 고정)
@@ -44,6 +45,9 @@ namespace PROJECT3D
         private bool isFollowing;  // 지금 주인을 따라가는 중 (followOwner로 시작, Finish에서 멈춤)
         private ParticleEffect followEffect; // 따라가기형일 때 같이 옮길 폭발 이펙트 (돌진 이펙트가 몸을 따라오게)
         private float effectSpin = 1f;       // 새로 추가 : 폭발 이펙트 회전 방향 (1 그대로 · -1 반대). ParticleSpinDirection이 붙은 이펙트만
+        private bool isBurnOn;               // 새로 추가 : 이번 생성에서 바닥을 태울지 (보스 발악 내려찍기)
+
+        public BossBurnScar BurnScarPrefab => burnScarPrefab; // 새로 추가 : 보스 발악 돌진이 지나간 길을 태울 때 꺼내 쓴다
 
         #region UnityMethod
 
@@ -89,6 +93,7 @@ namespace PROJECT3D
                 {
                     PlayExplodeEffect(); // [변경] PlayEffect → 따라가기형이면 이펙트를 기억해 두고 같이 옮긴다
                     SpawnAfterHit();     // 새로 추가 : 폭발 자리에 장판
+                    if (isBurnOn) BossBurnScar.SpawnCircle(burnScarPrefab, transform.position, currentHitRadius); // 새로 추가 : 판정 범위만큼 바닥이 탄다 (프리팹이 없으면 SpawnCircle이 생략)
                 }
 
                 List<CombatEntity> targets = FindTouching();
@@ -133,6 +138,7 @@ namespace PROJECT3D
             isFollowing = followOwner;
             followEffect = null;
             effectSpin = 1f; // 새로 추가
+            isBurnOn = false; // 새로 추가 : 기본은 안 태운다
         }
 
         public override void ApplyBonus(float rangeRate, float durationRate)
@@ -160,6 +166,12 @@ namespace PROJECT3D
         public void SetEffectSpin(float sign)
         {
             effectSpin = sign < 0f ? -1f : 1f;
+        }
+
+        // 새로 추가 : 이번 생성은 첫 판정 순간 바닥을 태운다 (Launch 뒤에 부른다. 보스 발악 페이즈 점프 내려찍기)
+        public void EnableBurnScar()
+        {
+            isBurnOn = true;
         }
 
         // 지금 바로 판정 끝내기 (돌진이 벽에 막혀 일찍 멈췄을 때 등)

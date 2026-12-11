@@ -147,6 +147,7 @@ MonoBehaviour:
   tickInterval: 0.5
   lifeTime: 0
   explodeEffect: {fileID: 5727397791906726397, guid: c1f4aaf7aefdaf846813dd55d7ef761a, type: 3}
+  burnScarPrefab: {fileID: 4336647899150474844, guid: 09f61a41433dc084088aa683e230f925, type: 3}
   followOwner: 0
   hitOncePerTarget: 0
   afterHitPrefab: {fileID: 0}

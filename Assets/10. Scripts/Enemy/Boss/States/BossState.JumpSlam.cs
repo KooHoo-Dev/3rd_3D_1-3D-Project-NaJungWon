@@ -87,6 +87,7 @@ namespace PROJECT3D
             float height = Mathf.Min(jumpHeight * flyTime / (airTime / PatternSpeed), maxJumpHeight); // 오래 날수록 높게
             float landingLeadTime = airTime * (1f - landingAnimAt) / PatternSpeed; // 착지 이 시간 전에 착지 애니
             if (slam != null) slam.SetDelay(flyTime);
+            if (slam != null && IsRage) slam.EnableBurnScar(); // 새로 추가 : 발악 페이즈면 착지 이펙트와 함께 착지 범위 바닥이 탄다 (화염구처럼 시간이 지나면 사라짐)
 
             // 포물선 비행 : 높이는 이 패턴이 직접 (바닥 맞추기 잠금)
             Controller.IsHeightLocked = true;

@@ -1028,6 +1028,16 @@ namespace PROJECT3D
 
         #region 내부 설정
 
+        // 새로 추가 : 보스를 선택하면 재이륙 밀어내기 범위(Hit_BossPush 반경)를 발밑 원으로 보여 준다
+        //  (밀어내기 판정은 생기자마자 사라져서 판정 자체 기즈모로는 씬에서 볼 수 없다)
+        protected override void OnDrawGizmosSelected()
+        {
+            base.OnDrawGizmosSelected(); // 공격 사거리
+            if (flyUpPushPrefab == null) return;
+            Gizmos.color = Color.cyan;
+            HitGizmo.DrawCircle(transform.position, flyUpPushPrefab.HitRadius);
+        }
+
         // 애니메이터는 실제 시간으로 돌기 때문에, 게임 배속(일시정지 0)에 맞춰 속도를 맞춘다
         //  - 안 맞추면 일시정지 중에도 모션이 진행돼서 WaitAnimAsync가 끝나 버린다
         private void UpdateAnimatorSpeed()

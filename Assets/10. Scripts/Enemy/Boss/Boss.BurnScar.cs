@@ -29,7 +29,9 @@ namespace PROJECT3D
         [Header("모양")]
         [SerializeField] private float margin       = 0.6f;  // 범위 밖으로 번지는 정도 (미터, ±)
         [SerializeField] private float projectHeight = 8f;  // [변경] groundOffset → 상자 높이 (위아래 절반씩. 울퉁불퉁한 바닥을 이만큼 덮는다)
-        [SerializeField] private LayerMask groundMask = 1 << 10; // 새로 추가 : 불꽃을 바닥 높이에 붙이는 레이캐스트 대상 (10 = Ground)
+        [SerializeField] private LayerMask groundMask = (1 << 10) | (1 << 11); // 새로 추가 : 불꽃을 바닥 높이에 붙이는 레이캐스트 대상 ([변경] 10 Ground + 11 Obstacle : 장애물 위에도 불꽃)
+        [SerializeField] private float heightSampleSpacing = 3f;  // 새로 추가 : 범위 안 바닥 높이를 재는 간격 (미터). 경사 · 언덕을 따라 상자를 늘린다
+        [SerializeField] private float heightSearch = 20f;        // 새로 추가 : 바닥 높이를 찾을 때 생긴 자리 위아래로 이만큼까지
 
         [Header("시간 (게임 시간 초)")]
         [SerializeField] private float spreadTime = 0.5f; // 시작점에서 끝까지 번지는 시간 (브레스는 Spawn에서 따로 준다)
@@ -53,10 +55,14 @@ namespace PROJECT3D
         private Vector2 boundsMin;  // 판 범위 (내 기준 x 오른쪽 · y 앞, 미터)
         private Vector2 boundsSize;
         private float area;         // 불꽃 수 계산용 넓이
+        private float groundMinY;   // 새로 추가 : 범위 안 가장 낮은 바닥 (월드 높이)
+        private float groundMaxY;   // 새로 추가 : 범위 안 가장 높은 바닥
         private float currentSpreadTime;
         private float timer;
         private float flameCount;   // 이번 프레임까지 쌓인 불꽃 수 (소수점은 다음 프레임으로)
         private float smokeCount;
+        private float density = 1f; // 새로 추가 : 불꽃 · 연기 수 배율
+        private float spreadLimit = 1f; // 새로 추가 : 번짐이 여기까지만 (돌진이 벽에 막혀 일찍 멈추면 거기서 멈춘다)
 
         #region 꺼내기
 
@@ -77,10 +83,13 @@ namespace PROJECT3D
         }
 
         // 직선 (공중 브레스) : position = 시작점, forward = 진행 방향
-        public static BossBurnScar SpawnLine(BossBurnScar prefab, Vector3 position, Vector3 forward, float length, float width, float spreadSeconds)
+        //  [변경] density : 불꽃 · 연기 수 배율 (브레스처럼 여러 개가 겹칠 때 줄인다. 기본 1)
+        public static BossBurnScar SpawnLine(BossBurnScar prefab, Vector3 position, Vector3 forward, float length, float width, float spreadSeconds, float density = 1f)
         {
             BossBurnScar scar = Get(prefab);
-            if (scar != null) scar.Begin(position, forward, ScarShape.Line, length, width * 0.5f, spreadSeconds);
+            if (scar == null) return null;
+            scar.Begin(position, forward, ScarShape.Line, length, width * 0.5f, spreadSeconds);
+            scar.density = density; // 새로 추가 (Begin이 1로 되돌린 뒤에 넣는다)
             return scar;
         }
 
@@ -100,7 +109,7 @@ namespace PROJECT3D
             timer += deltaTime;
 
             // 단계별 진행도 (시간 순서 : 번짐 → 타기 → 식기 → 유지 → 사라짐)
-            float spread  = Mathf.Clamp01(timer / Mathf.Max(currentSpreadTime, 0.01f));
+            float spread  = Mathf.Clamp01(timer / Mathf.Max(currentSpreadTime, 0.01f)) * spreadLimit; // [변경] × spreadLimit
             float ignite  = Mathf.Clamp01(timer / Mathf.Max(currentSpreadTime + igniteTime, 0.01f));
             float coolAt  = currentSpreadTime + burnTime;
             float cool    = Mathf.Clamp01((timer - coolAt) / Mathf.Max(coolTime, 0.01f));
@@ -119,6 +128,15 @@ namespace PROJECT3D
         #endregion
 
         #region 외부 설정
+
+        // 새로 추가 : 번짐을 지금 번진 자리에서 멈춘다 (돌진이 벽에 막히거나 끊겼을 때). 그 뒤 단계(타기 → 식기 → 사라짐)는 지금부터 이어서
+        //  - 번짐 시간을 돌진 시간과 같게 꺼냈으므로 '지금 번진 자리' = 보스가 멈춘 자리
+        public void StopSpread()
+        {
+            if (timer >= currentSpreadTime) return; // 이미 끝까지 번졌다
+            spreadLimit *= timer / Mathf.Max(currentSpreadTime, 0.01f);
+            currentSpreadTime = Mathf.Max(timer, 0.01f); // 번짐이 여기서 끝난 것으로
+        }
 
         public void ReturnToPool()
         {
@@ -148,8 +166,11 @@ namespace PROJECT3D
             timer = 0f;
             flameCount = 0f;
             smokeCount = 0f;
+            density = 1f; // 새로 추가
+            spreadLimit = 1f; // 새로 추가
 
             CalculateBounds();
+            MeasureGroundHeight(); // 새로 추가 : 경사 · 언덕 높이 범위
             FitScarToBounds();
 
             if (block == null) block = new MaterialPropertyBlock();
@@ -197,14 +218,42 @@ namespace PROJECT3D
             boundsSize = (max - min) + Vector2.one * extra * 2f;
         }
 
-        // [변경] 자식 상자(Cube, 한 변 1)를 범위 사각형 × projectHeight에 맞춘다 : 상자 안 x · z -0.5 ~ 0.5 = 범위 최소 ~ 최대
+        // ===== 새로 추가 : 범위 안 바닥 높이 범위 (긴 돌진 길 · 브레스처럼 경사를 지나는 범위도 상자가 덮게) =====
+        //  범위 사각형을 heightSampleSpacing 간격으로 나눠 위에서 아래로 쏴 가장 낮은 · 높은 바닥을 찾는다
+        private void MeasureGroundHeight()
+        {
+            float baseY = transform.position.y;
+            groundMinY = baseY;
+            groundMaxY = baseY;
+
+            int countX = Mathf.Clamp(Mathf.CeilToInt(boundsSize.x / heightSampleSpacing), 1, 16);
+            int countY = Mathf.Clamp(Mathf.CeilToInt(boundsSize.y / heightSampleSpacing), 1, 32);
+            for (int i = 0; i <= countX; i++)
+            {
+                for (int j = 0; j <= countY; j++)
+                {
+                    Vector2 p = boundsMin + new Vector2(boundsSize.x * i / countX, boundsSize.y * j / countY);
+                    Vector3 world = transform.TransformPoint(new Vector3(p.x, 0f, p.y));
+                    if (Physics.Raycast(world + Vector3.up * heightSearch, Vector3.down, out RaycastHit hit, heightSearch * 2f, groundMask, QueryTriggerInteraction.Ignore) == false)
+                        continue;
+                    groundMinY = Mathf.Min(groundMinY, hit.point.y);
+                    groundMaxY = Mathf.Max(groundMaxY, hit.point.y);
+                }
+            }
+        }
+        // ===== 새로 추가 끝 =====
+
+        // [변경] 자식 상자(Cube, 한 변 1)를 범위 사각형 × 높이에 맞춘다 : 상자 안 x · z -0.5 ~ 0.5 = 범위 최소 ~ 최대
+        //        [변경] 높이 = 범위 안 바닥 높이 범위 + projectHeight (경사를 따라 길게 이어져도 끝까지 덮는다)
         private void FitScarToBounds()
         {
             Transform scar = scarRenderer.transform;
             Vector2 center = boundsMin + boundsSize * 0.5f;
-            scar.localPosition = new Vector3(center.x, 0f, center.y);
+            float bottom = groundMinY - projectHeight * 0.5f;
+            float top = groundMaxY + projectHeight * 0.5f;
+            scar.localPosition = new Vector3(center.x, (bottom + top) * 0.5f - transform.position.y, center.y);
             scar.localRotation = Quaternion.identity;
-            scar.localScale = new Vector3(boundsSize.x, projectHeight, boundsSize.y);
+            scar.localScale = new Vector3(boundsSize.x, top - bottom, boundsSize.y);
         }
 
         private void SetProgress(float spread, float ignite, float cool, float fade)
@@ -222,8 +271,8 @@ namespace PROJECT3D
         {
             if (fire <= 0f || deltaTime <= 0f) return;
 
-            flameCount += area * flameRate * fire * deltaTime;
-            smokeCount += area * smokeRate * fire * deltaTime;
+            flameCount += area * flameRate * fire * density * deltaTime; // [변경] × density
+            smokeCount += area * smokeRate * fire * density * deltaTime; // [변경] × density
 
             while (flameCount >= 1f)
             {
@@ -260,8 +309,10 @@ namespace PROJECT3D
         // 새로 추가 : 위에서 아래로 쏴서 바닥 높이 (못 찾으면 그대로)
         private Vector3 SnapToGround(Vector3 point)
         {
-            float half = projectHeight * 0.5f;
-            if (Physics.Raycast(point + Vector3.up * half, Vector3.down, out RaycastHit hit, projectHeight, groundMask, QueryTriggerInteraction.Ignore))
+            // [변경] 범위 안 가장 높은 바닥 위에서 가장 낮은 바닥 아래까지 (경사 위에서도 바닥을 찾는다)
+            float top = groundMaxY + projectHeight * 0.5f;
+            float length = (groundMaxY - groundMinY) + projectHeight;
+            if (Physics.Raycast(new Vector3(point.x, top, point.z), Vector3.down, out RaycastHit hit, length, groundMask, QueryTriggerInteraction.Ignore))
                 return hit.point;
             return point;
         }

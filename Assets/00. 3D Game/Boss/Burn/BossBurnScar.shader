@@ -21,7 +21,7 @@ Shader "PROJECT3D/BossBurnScar"
         [Header(Color)]
         // [변경] 색 대신 바닥 색에 곱하는 값 (바닥 텍스처 무늬는 그대로 남는다)
         _ScorchTint  ("그을림 (바닥 색에 곱함)", Color) = (0.5, 0.36, 0.26, 1)
-        _CoalTint    ("숯 (바닥 밝기에 곱함, 흑백)", Color) = (0.12, 0.1, 0.09, 1)
+        _CoalTint    ("숯 (바닥 색에 곱함)", Color) = (0.3, 0.23, 0.19, 1) // [변경] 0.12 흑백 → 바닥 무늬가 보이게 덜 어둡게
         _AshTint     ("재 (바닥 밝기에 곱함, 흑백)", Color) = (0.45, 0.43, 0.41, 1)
         [HDR] _EmberColor ("틈 불빛 색", Color) = (4, 1.1, 0.15, 1)
         [HDR] _FrontColor ("번지는 불 앞쪽 색", Color) = (6, 1.6, 0.2, 1)
@@ -32,7 +32,7 @@ Shader "PROJECT3D/BossBurnScar"
         _ShapeSize   ("크기 (x 반경 또는 길이 · y 부채꼴 반각(라디안) 또는 직선 반폭)", Vector) = (3, 0.6, 0, 0)
         _Bounds      ("판 범위 (xy 최소 · zw 크기, 미터)", Vector) = (-3, -3, 6, 6)
         _Margin      ("범위 밖으로 번지는 정도 (미터, ±)", Float) = 0.6
-        _LayerMask   ("그릴 레이어 (기본 Ground)", Integer) = 1024
+        _LayerMask   ("그릴 레이어 (Ground + Obstacle)", Integer) = 3072 // [변경] 1024 → 3072 : 장애물 위에도 탄다
         _SideFade    ("벽면 숨김 기준 (0 = 끔)", Range(0, 1)) = 0.35
 
         [Header(Progress (BossBurnScar sets these))]
@@ -151,15 +151,21 @@ Shader "PROJECT3D/BossBurnScar"
                 // [변경] 색 : 이 픽셀의 실제 바닥 색을 그을림 → 숯으로 (StartBurning). 바닥 텍스처 무늬가 그대로 남는다
                 float3 ground = SampleSceneColor(surface.uv);
                 float luma = dot(ground, float3(0.299, 0.587, 0.114)); // 바닥 밝기 (흑백 숯 · 재에 무늬를 남긴다)
-                float3 color = lerp(ground * _ScorchTint.rgb, luma * _CoalTint.rgb, _StartBurning);
+                // [변경] 숯 : 흑백만 쓰면 바닥 무늬가 뭉개진다 → 바닥 색을 35% 남겨 텍스처 무늬 + 탄 색
+                float3 coal = lerp(luma.xxx, ground, 0.35) * _CoalTint.rgb;
+                float3 color = lerp(ground * _ScorchTint.rgb, coal, _StartBurning);
 
                 // 재 : 식을수록 큰 노이즈 얼룩으로 회색 재가 앉는다
                 float ash = saturate(smoothstep(0.35, 0.75, bigNoise) * _StopBurning);
                 color = lerp(color, (0.3 + luma) * _AshTint.rgb, ash * 0.6);
 
-                // 틈 불빛 : 숯 틈(G)을 천천히 흘려 깜빡인다. 타는 동안만 (StartBurning × (1 - StopBurning))
-                float flow = Mask(maskUV * 1.7 + float2(_Time.y * 0.15, 0)).g;
-                float crack = saturate(flow * mask.g * 6 * mask.r);
+                // 틈 불빛 : 타는 동안만 (StartBurning × (1 - StopBurning))
+                // [변경] 나무 숯 무늬(R)를 쓰면 나무껍질 격자가 빛나 바닥과 안 어울린다 → 번짐 노이즈(B)의 어두운 줄기 = 갈라진 틈
+                //        두 크기로 겹쳐 굵은 틈 + 잔 틈, 불씨(G)를 천천히 흘려 깜빡인다
+                float veinBig   = smoothstep(0.16, 0.04, Mask(maskUV * 0.6 + 0.21).b);
+                float veinSmall = smoothstep(0.14, 0.04, mask.b) * 0.6;
+                float flow = Mask(maskUV * 0.8 + float2(_Time.y * 0.12, _Time.y * 0.05)).g;
+                float crack = saturate(max(veinBig, veinSmall) * (0.4 + flow * 1.6));
                 float fire = _StartBurning * (1 - _StopBurning);
                 float3 emission = _EmberColor.rgb * crack * fire;
 

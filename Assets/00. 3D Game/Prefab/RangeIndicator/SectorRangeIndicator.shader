@@ -5,6 +5,8 @@
 //  - 원 텍스처는 꼭짓점에서의 거리(반경 비율)로 펼쳐서, 텍스처 테두리 = 실제 판정 경계 (포격 범위표시와 같은 방식)
 //  - 변 텍스처 : 텍스처 가로 0.5 = 변 선, 세로 0 → 1 = 꼭짓점 → 바깥 끝. 텍스처 한 장 크기 = 반경 × 반경
 //  - 진행도 : 꼭짓점에서 바깥으로 _Fill 비율만큼 _FillColor로 차오른다
+//  - [변경] 꼭짓점에서 거리마다 높이 범위가 다르다 (브레스 줄기 원뿔 : 입 쪽 _BandStart → 끝 _BandEnd)
+//           바닥 높이가 그 거리의 높이 범위 안인 땅 · 장애물에만 그린다 (높거나 낮은 곳은 비움)
 Shader "PROJECT3D/SectorRangeIndicator"
 {
     Properties
@@ -23,6 +25,9 @@ Shader "PROJECT3D/SectorRangeIndicator"
         _Radius ("반경 (스크립트가 넣음)", Float) = 1
         _HalfAngle ("반각 (스크립트가 넣음, 도)", Float) = 45
         _LayerMask ("그릴 레이어 (스크립트가 넣음)", Integer) = 1024
+        _BandStart ("입 쪽 높이 범위 (스크립트가 넣음. x 입 거리 · y 중심 · z 절반)", Vector) = (0, 0, 4, 0) // 새로 추가
+        _BandEnd ("끝 높이 범위 (스크립트가 넣음. y 중심 · z 절반)", Vector) = (0, 0, 4, 0)                // 새로 추가
+        _BandTilt ("바닥 기울기 (스크립트가 넣음. xy = x · z 1m당 높이)", Vector) = (0, 0, 0, 0)             // 새로 추가
     }
 
     SubShader
@@ -70,6 +75,9 @@ Shader "PROJECT3D/SectorRangeIndicator"
                 float  _Radius;
                 float  _HalfAngle;
                 int    _LayerMask;
+                float4 _BandStart; // 새로 추가
+                float4 _BandEnd;   // 새로 추가
+                float4 _BandTilt;  // 새로 추가
             CBUFFER_END
 
             static const float TEX_EDGE = 0.977; // 원 텍스처에서 바깥 테두리가 끝나는 반경 (텍스처 반폭 비율) - 포격과 같음
@@ -80,14 +88,21 @@ Shader "PROJECT3D/SectorRangeIndicator"
                 RangeSurface surface = GetRangeSurface(input);
                 float upFacing = GetRangeUpFacing(surface); // 화면 미분이라 분기 전에 계산
 
-                // 상자 안의 표면만 + 그릴 레이어만
-                float3 p = TransformWorldToObject(surface.positionWS);
-                if (any(abs(p) > 0.5)) return 0;
-                if (!IsRangeLayer(surface, _LayerMask)) return 0;
+                // [변경] 높이 범위 안 땅 · 장애물에만 그린다 (허공 평면 삭제 : 경사 경계에서 바닥 그림과 허공 평면이 이어 붙어 일그러지던 것)
+                //  범위보다 높거나 낮은 곳은 브레스 줄기가 닿지 않는 곳 → 비워 둔다 (= 안전한 곳)
+                float3 drawPosition = surface.positionWS;
+                if (IsRangeLayer(surface, _LayerMask) == false) return 0;
 
                 float radius = max(_Radius, 1e-4);
-                float2 offset = surface.positionWS.xz - _Origin.xz;
+                float2 offset = drawPosition.xz - _Origin.xz; // [변경] 표면 → 그릴 자리
                 float distance = length(offset);
+
+                // 새로 추가 : 이 거리의 높이 범위 (입 쪽 → 끝으로 중심 · 절반이 이어진다. SectorRangeIndicator.GetBandAt과 같은 계산)
+                float bandT = saturate((distance - _BandStart.x) / max(radius - _BandStart.x, 0.01));
+                float bandCenter = lerp(_BandStart.y, _BandEnd.y, bandT) + dot(_BandTilt.xy, offset) * bandT; // [변경] + 보스가 선 경사 기울기
+                float bandHalf = lerp(_BandStart.z, _BandEnd.z, bandT);
+                float groundY = _BandEnd.y + dot(_BandTilt.xy, offset); // [변경] 보스가 선 바닥 평면 ± 끝 절반도 범위 (옆 경사 · 보스 앞 바닥이 비던 것)
+                if (abs(drawPosition.y - bandCenter) > bandHalf && abs(drawPosition.y - groundY) > _BandEnd.z) return 0;
                 float d = distance / radius; // 꼭짓점에서 거리 비율 (0 ~ 1)
                 if (d > 1.0) return 0;
 

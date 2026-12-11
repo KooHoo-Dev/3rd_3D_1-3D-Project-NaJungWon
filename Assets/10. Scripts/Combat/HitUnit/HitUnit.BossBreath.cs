@@ -24,6 +24,8 @@ namespace PROJECT3D
         [SerializeField] private Transform impactPoint;   // 새로 추가 : 바닥 착탄 이펙트 묶음 (BreathImpact). 매 프레임 줄기 끝(막힌 곳)으로 옮긴다
         [SerializeField] private float particleReachExtra = 1f; // 새로 추가 : 줄기 파티클이 줄기 끝보다 이만큼 더 날아간다 (바닥에 부딪혀 퍼지게)
         [SerializeField] private float particleReachRate  = 2f; // 새로 추가 : 파티클 계산 거리 배율. 끝부분은 작고 흐려서 눈에 보이는 길이가 계산의 절반쯤 → 2배로 맞춘다
+        [SerializeField] private float particleSpeedRate    = 2f; // 새로 추가 : 지상 브레스 파티클 속도 배율 (공중 브레스는 BossAirBreathState 값)
+        [SerializeField] private float particleEmissionRate = 2f; // 새로 추가 : 지상 브레스 초당 뿜는 수 배율 (빨라진 만큼 늘려야 불길이 성기지 않다)
 
         // ===== 새로 추가 : 브레스 줄기 아래 땅이 전부 탄다 (화염구 폭발과 같은 탄 자국. 시간이 지나면 알아서 식고 사라진다) =====
         //  [변경] 닿은 한 점에 원 → 줄기(입 → 줄기 끝, 막히면 거기까지) 아래 땅에 줄기 굵기만큼 직선 탄 자국
@@ -64,6 +66,19 @@ namespace PROJECT3D
         private readonly List<float>   burnTimes      = new List<float>();   // 새로 추가 : 그 방향을 태운 시각 (burnClock 기준)
         private float   burnClock;     // 새로 추가 : 브레스가 켜지고 지난 시간
         private bool    isHitPointBurn; // 새로 추가 : 켜면 줄기 아래 전부 대신 닿은 자리만 탄다 (공중 브레스)
+        // 새로 추가 : 부채꼴 범위의 줄기 모양 높이 범위 (그 안 바닥만 탄다). SetBurnBand로 정한다
+        private bool    hasBurnBand;
+        private Vector3 burnBandOrigin;     // 부채꼴 꼭짓점
+        private float   burnBandRadius;     // 부채꼴 반경
+        private float   burnBandMouth;      // 꼭짓점 → 입 수평 거리
+        private float   burnBandStartY;
+        private float   burnBandStartHalf;
+        private float   burnBandEndY;
+        private float   burnBandEndHalf;
+        private Vector2 burnBandTilt;       // 새로 추가 : 보스가 선 경사 기울기
+
+        public float BeamStartRadius => beamStartRadius; // 새로 추가 : 줄기 원뿔 시작 반경 (부채꼴 높이 범위)
+        public float BeamEndRadius   => beamEndRadius;   // 새로 추가 : 줄기 원뿔 끝 반경
         private bool    hasHitBurned;   // 새로 추가 : 닿은 자리 탄 자국을 남긴 적이 있는지
         private Vector3 lastBurnPoint;  // 새로 추가 : 마지막 닿은 자리 탄 자국
         private float   lastBurnTime;   // 새로 추가 : 그 시각 (burnClock 기준)
@@ -154,7 +169,8 @@ namespace PROJECT3D
             burnTimes.Clear();      // 새로 추가
             burnClock = 0f;         // 새로 추가
             isHitPointBurn = false; // 새로 추가 : 기본은 줄기 아래 전부 (지상 브레스)
-            SetParticleBoost(particleReachRate, 1f, 1f); // 새로 추가 : 기본 거리 · 속도 · 뿜는 수 (지상 브레스)
+            hasBurnBand = false; // 새로 추가 : 기본은 높이 제한 없음
+            SetParticleBoost(particleReachRate, particleSpeedRate, particleEmissionRate); // 새로 추가 : 기본 거리 · 속도 · 뿜는 수 (지상 브레스) // [변경] 속도 · 뿜는 수 1 → 배율 칸
             hasHitBurned = false;   // 새로 추가
         }
 
@@ -184,6 +200,20 @@ namespace PROJECT3D
             // 새로 추가 : 착탄 이펙트를 줄기 끝(바닥 · 막힌 곳)으로. 회전은 월드 기준 똑바로 (연기가 위로 피어오르게)
             if (impactPoint != null)
                 impactPoint.SetPositionAndRotation(firePoint + beamDirection * beamLength, Quaternion.identity);
+        }
+
+        // 새로 추가 : 이번 브레스는 부채꼴 범위의 줄기 모양 높이 범위 안 바닥만 태운다 (Launch 뒤에 부른다. 값은 SectorRangeIndicator.SetBeamBand와 같다)
+        public void SetBurnBand(Vector3 origin, float radius, float mouthDistance, float startY, float startHalf, float endY, float endHalf, Vector2 tilt)
+        {
+            burnBandTilt = tilt; // 새로 추가
+            hasBurnBand = true;
+            burnBandOrigin = origin;
+            burnBandRadius = radius;
+            burnBandMouth = mouthDistance;
+            burnBandStartY = startY;
+            burnBandStartHalf = startHalf;
+            burnBandEndY = endY;
+            burnBandEndHalf = endHalf;
         }
 
         // 새로 추가 : 이번 브레스는 닿은 자리만 태운다 (공중 브레스. Launch 뒤에 부른다)
@@ -305,7 +335,15 @@ namespace PROJECT3D
 
             Vector3 start = new Vector3(beamOrigin.x, end.y, beamOrigin.z); // 입 바로 아래 (높이는 줄기 끝 바닥. 경사는 탄 자국이 직접 잰다)
             float width = beamStartRadius + beamEndRadius; // 시작 · 끝 반경의 평균 × 2
-            BossBurnScar.SpawnLine(burnScarPrefab, start, direction, length, width, burnSpreadTime, burnDensity);
+            BossBurnScar lineScar = BossBurnScar.SpawnLine(burnScarPrefab, start, direction, length, width, burnSpreadTime, burnDensity);
+            if (lineScar != null && hasBurnBand) // 새로 추가 : 직선 시작 · 끝 자리의 높이 범위 안 바닥만 (그 사이는 이어진다)
+            {
+                Vector2 startOffset = new Vector2(start.x - burnBandOrigin.x, start.z - burnBandOrigin.z);      // [변경] 거리 → 꼭짓점 기준 오프셋 (기울기)
+                Vector2 endOffset = startOffset + new Vector2(direction.x, direction.z) * length;
+                SectorRangeIndicator.GetBandAt(startOffset, burnBandRadius, burnBandMouth, burnBandStartY, burnBandStartHalf, burnBandEndY, burnBandEndHalf, burnBandTilt, out float startMin, out float startMax);
+                SectorRangeIndicator.GetBandAt(endOffset, burnBandRadius, burnBandMouth, burnBandStartY, burnBandStartHalf, burnBandEndY, burnBandEndHalf, burnBandTilt, out float endMin, out float endMax);
+                lineScar.LimitHeight(startMin, startMax, endMin, endMax);
+            }
 
             burnDirections.Add(direction);
             burnTimes.Add(burnClock);

@@ -197,6 +197,9 @@ namespace PROJECT3D
             return groundY + yOffset;
         }
 
+        // 새로 추가 : 모델이 실제로 기울어진 위쪽 방향 (경사에 선 몸. 기울기 연출이 없으면 똑바로 위)
+        public Vector3 BodyUp => bodyTilt != null ? bodyTilt.transform.up : Vector3.up;
+
         // 새로 추가 : 높이 레이 결과(groundNormal)로 몸 기울기. UpdateHeight 다음에 부른다 (Update를 따로 쓰는 보스도 호출)
         protected void UpdateBodyTilt()
         {

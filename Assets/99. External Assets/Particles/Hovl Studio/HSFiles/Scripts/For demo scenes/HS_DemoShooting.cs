@@ -13,6 +13,9 @@ namespace Hovl
         public float fireRate = 0.1f;
         float fireCountdown;
 
+        [Header("Rotation")]
+        [SerializeField] bool rotate = true;
+
         [Header("References")]
         [SerializeField] Transform firePoint;
         [SerializeField] Camera cam;
@@ -54,7 +57,8 @@ namespace Hovl
         {
             HandleShooting();
             HandleProjectileSwitch();
-            HandleRotation();
+            if(rotate)
+                HandleRotation();
 
             if (fireCountdown > 0f)
                 fireCountdown -= Time.deltaTime;

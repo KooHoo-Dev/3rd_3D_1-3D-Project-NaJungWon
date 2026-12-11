@@ -74,6 +74,9 @@ namespace Hovl
 
             StopRunningCoroutines();
 
+            if (flash != null)
+                flash.transform.SetParent(null, true);
+
             if (lightSourse != null)
                 lightSourse.enabled = true;
 
@@ -238,13 +241,13 @@ namespace Hovl
             if (col != null)
                 col.enabled = false;
 
+            ReleaseDetachedObjects();
+
             if (projectilePS != null)
                 projectilePS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             if (collision.contactCount > 0)
                 SpawnHit(collision.contacts[0]);
-
-            ReleaseDetachedObjects();
 
             float endDelay = 1f;
             if (hitPS != null)

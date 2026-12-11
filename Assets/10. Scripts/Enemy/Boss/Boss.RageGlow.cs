@@ -8,7 +8,9 @@ namespace PROJECT3D
     //  - 빛 : 원래 머티리얼은 그대로 두고 빛만 더하는 머티리얼(M_BossRageGlow)을 한 겹 더 붙인다
     //         → 원래 모습이 남고, 피격 깜빡임(HitFlash, 0번 칸)과도 안 겹친다. 풀로 돌아가면 떼서 원래대로
     //  - 불티 : FX_BossRageEmbers를 몸에 붙여 스킨 메시 표면에서 작은 불티를 뿜는다
-    //  - 사망하면 빛이 서서히 꺼지고 불티가 멈춘다
+    //  - 몸 불꽃 : FX_BossRageFlame(불꽃 · 불씨 · 불똥 · 연기)을 보스에 붙여 몸 표면에서 타오르게 한다 // [변경]
+    //  - 눈빛 : FX_BossRageEye를 머리 뼈의 양쪽 눈 위치에 붙여 눈이 빛나고 옆으로 빛줄기가 뻗는다 // [변경]
+    //  - 사망하면 빛이 서서히 꺼지고 불티 · 불꽃 · 눈빛이 멈춘다
     //  - 보스(BossController가 있는 오브젝트)에 붙인다
     [RequireComponent(typeof(BossController))]
     public class BossRageGlow : MonoBehaviour
@@ -19,6 +21,15 @@ namespace PROJECT3D
         [SerializeField] private SkinnedMeshRenderer bodyRenderer;
         [SerializeField] private Material glowMaterial;        // M_BossRageGlow (PROJECT3D/BossRageGlow)
         [SerializeField] private ParticleSystem embersPrefab;  // FX_BossRageEmbers (불티)
+        [SerializeField] private GameObject flamePrefab;       // 새로 추가 : FX_BossRageFlame (몸 불꽃, 메뉴 '발악 몸 불꽃 프리팹 만들기')
+
+        // ===== 새로 추가 : 눈빛 =====
+        [Header("눈빛 (머리 뼈 기준, 왼쪽 눈 값 → 오른쪽은 Z를 뒤집는다)")]
+        [SerializeField] private GameObject eyePrefab;                                   // FX_BossRageEye (메뉴 '발악 눈빛 프리팹 만들기')
+        [SerializeField] private string headBoneName = "VolcanoDragon_ Head";
+        [SerializeField] private Vector3 eyeOffset = new Vector3(-0.5f, -0.1f, 0.28f);   // 머리 뼈 축 : -X 앞, -Y 위, Z 좌우
+        [SerializeField] private Vector3 beamDirection = new Vector3(0.3f, 0f, 1f);      // 빛줄기가 뻗는 방향 (옆 + 살짝 뒤)
+        // ===== 새로 추가 끝 =====
 
         [Header("시간 (게임 시간 초)")]
         [SerializeField] private float glowInTime  = 2f; // 발악 진입 → 빛이 다 오를 때까지
@@ -28,6 +39,8 @@ namespace PROJECT3D
         private MaterialPropertyBlock block;
         private Material[] originalMaterials;
         private ParticleSystem embers;
+        private ParticleSystem[] flames; // 새로 추가 : 몸 불꽃 파티클들
+        private ParticleSystem[] eyes;   // 새로 추가 : 눈빛 파티클들 (양쪽)
         private float glow;  // 0 → 1
         private bool isOn;   // 빛 머티리얼을 붙였는지
         private bool isIgnited; // [변경] 분노 포효가 밀어내는 순간 켠다 (Ignite). 처음부터 발악 페이즈로 시작했을 때는 페이즈만 보고 켠다
@@ -68,6 +81,7 @@ namespace PROJECT3D
             {
                 glow = Mathf.MoveTowards(glow, 0f, deltaTime / glowOutTime);
                 if (embers != null && embers.isEmitting) embers.Stop(true, ParticleSystemStopBehavior.StopEmitting); // 남은 불티는 자연스럽게 사라진다
+                StopFlames(ParticleSystemStopBehavior.StopEmitting); // 새로 추가 : 남은 불꽃도 자연스럽게 사라진다
             }
             else
             {
@@ -90,6 +104,9 @@ namespace PROJECT3D
             originalMaterials.CopyTo(materials, 0);
             materials[originalMaterials.Length] = glowMaterial;
             bodyRenderer.sharedMaterials = materials;
+
+            PlayFlames(); // 새로 추가
+            PlayEyes();   // 새로 추가
 
             if (embersPrefab == null) return;
             if (embers == null)
@@ -121,7 +138,109 @@ namespace PROJECT3D
                 bodyRenderer.sharedMaterials = originalMaterials;
             }
             if (embers != null) embers.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            StopFlames(ParticleSystemStopBehavior.StopEmittingAndClear); // 새로 추가
         }
+
+        // ===== 새로 추가 : 몸 불꽃 (FX_BossRageFlame) =====
+        // 처음 켤 때 보스에 붙이고, 몸 표면에서 뿜는 파티클은 보스 몸(스킨 메시)을 넣어 준다
+        private void PlayFlames()
+        {
+            if (flamePrefab == null) return;
+            if (flames == null)
+            {
+                GameObject fx = Instantiate(flamePrefab, transform);
+                fx.transform.localPosition = Vector3.zero;
+                fx.transform.localRotation = Quaternion.identity;
+                // 프리팹 값은 실제 크기(m) 기준 → 보스 크기 배율(스케일 2 등)이 곱해지지 않게 되돌린다
+                Vector3 parentScale = transform.lossyScale;
+                fx.transform.localScale = new Vector3(1f / parentScale.x, 1f / parentScale.y, 1f / parentScale.z);
+
+                flames = fx.GetComponentsInChildren<ParticleSystem>(true);
+                foreach (ParticleSystem flame in flames)
+                {
+                    ParticleSystem.ShapeModule shape = flame.shape;
+                    if (shape.shapeType == ParticleSystemShapeType.SkinnedMeshRenderer) shape.skinnedMeshRenderer = bodyRenderer;
+                }
+            }
+
+            foreach (ParticleSystem flame in flames) flame.Play(false);
+        }
+
+        // [변경] 눈빛도 같이 멈춘다
+        private void StopFlames(ParticleSystemStopBehavior behavior)
+        {
+            StopAll(flames, behavior);
+            StopAll(eyes, behavior);
+        }
+
+        private static void StopAll(ParticleSystem[] systems, ParticleSystemStopBehavior behavior)
+        {
+            if (systems == null) return;
+            foreach (ParticleSystem system in systems)
+                if (system.isEmitting || behavior == ParticleSystemStopBehavior.StopEmittingAndClear) system.Stop(false, behavior);
+        }
+
+        // 처음 켤 때 머리 뼈의 양쪽 눈 위치에 하나씩 붙인다 (빛줄기는 프리팹 앞(+Z) → beamDirection으로 돌린다)
+        private void PlayEyes()
+        {
+            if (eyePrefab == null) return;
+            if (eyes == null)
+            {
+                Transform head = FindBone(headBoneName);
+                if (head == null)
+                {
+                    Debug.LogWarning($"[BossRageGlow] 머리 뼈를 찾지 못했습니다 : {headBoneName}");
+                    return;
+                }
+
+                GameObject left = CreateEye(head, 1f);
+                GameObject right = CreateEye(head, -1f);
+                ParticleSystem[] leftSystems = left.GetComponentsInChildren<ParticleSystem>(true);
+                ParticleSystem[] rightSystems = right.GetComponentsInChildren<ParticleSystem>(true);
+                eyes = new ParticleSystem[leftSystems.Length + rightSystems.Length];
+                leftSystems.CopyTo(eyes, 0);
+                rightSystems.CopyTo(eyes, leftSystems.Length);
+            }
+
+            foreach (ParticleSystem eye in eyes) eye.Play(false);
+        }
+
+        // side : 1 = 왼쪽(값 그대로), -1 = 오른쪽(Z 뒤집기)
+        private GameObject CreateEye(Transform head, float side)
+        {
+            GameObject eye = Instantiate(eyePrefab, head);
+            eye.transform.localPosition = new Vector3(eyeOffset.x, eyeOffset.y, eyeOffset.z * side);
+            eye.transform.localRotation = Quaternion.LookRotation(new Vector3(beamDirection.x, beamDirection.y, beamDirection.z * side));
+            Vector3 headScale = head.lossyScale; // 프리팹 값은 실제 크기(m) 기준
+            eye.transform.localScale = new Vector3(1f / headScale.x, 1f / headScale.y, 1f / headScale.z);
+            return eye;
+        }
+
+        private Transform FindBone(string boneName)
+        {
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+                if (child.name == boneName) return child;
+            return null;
+        }
+
+#if UNITY_EDITOR
+        // 보스를 선택하면 눈 위치(공)와 빛줄기 방향(선)을 보여 준다 → 인스펙터에서 eyeOffset · beamDirection 맞추기용
+        private void OnDrawGizmosSelected()
+        {
+            Transform head = FindBone(headBoneName);
+            if (head == null) return;
+
+            Gizmos.color = Color.red;
+            for (float side = 1f; side >= -1f; side -= 2f)
+            {
+                Vector3 eye = head.TransformPoint(new Vector3(eyeOffset.x, eyeOffset.y, eyeOffset.z * side));
+                Vector3 direction = head.TransformDirection(new Vector3(beamDirection.x, beamDirection.y, beamDirection.z * side)).normalized;
+                Gizmos.DrawSphere(eye, 0.15f);
+                Gizmos.DrawLine(eye, eye + direction * 1.5f);
+            }
+        }
+#endif
+        // ===== 새로 추가 끝 =====
 
 #if UNITY_EDITOR
         // 컴포넌트를 붙이는 순간 에셋 자동 연결 (메뉴 '보스 패턴 에셋 준비'를 먼저 실행해 둘 것)
@@ -130,6 +249,8 @@ namespace PROJECT3D
             bodyRenderer = GetComponentInChildren<SkinnedMeshRenderer>();
             glowMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/00. 3D Game/Boss/Burn/M_BossRageGlow.mat");
             embersPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/00. 3D Game/Boss/Burn/FX_BossRageEmbers.prefab");
+            flamePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/00. 3D Game/Boss/Burn/FX_BossRageFlame.prefab"); // 새로 추가
+            eyePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/00. 3D Game/Boss/Burn/FX_BossRageEye.prefab"); // 새로 추가
         }
 #endif
     }

@@ -4991,7 +4991,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c83d93b8aa34163aabf82e1ab16208f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.SummonHit
-  hitShape: 1
+  hitShape: 0
   hitRadius: 3.5
   hitHeight: 2
   hitDepth: 0.5

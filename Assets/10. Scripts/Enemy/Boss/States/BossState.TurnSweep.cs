@@ -81,6 +81,7 @@ namespace PROJECT3D
                     HitUnit sweep = Controller.SpawnHit(sweepHitPrefab, Controller.transform.position, Controller.transform.forward, damageRate); // [변경] 이펙트 회전 방향을 넣으려고 받아 둔다
                     float spin = (angle >= 0f ? 1f : -1f) * (invertEffectSpin ? -1f : 1f); // 새로 추가 : 오른쪽으로 돌면 1, 왼쪽이면 -1
                     if (sweep is SummonHit summon) summon.SetEffectSpin(spin);           // 새로 추가
+                    if (sweep is SummonHit burnSweep && IsRage) burnSweep.EnableBurnScar(); // 새로 추가 : 발악 페이즈면 밀어내는 범위 바닥이 탄다 (돌진 · 내려찍기와 같은 불탄 자국)
                 }
 
                 await UniTask.Yield(PlayerLoopTiming.Update, token);

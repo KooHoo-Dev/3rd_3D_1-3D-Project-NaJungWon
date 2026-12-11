@@ -114,9 +114,11 @@ MonoBehaviour:
   duration: 0
   tickInterval: 0.5
   lifeTime: 3
-  explodeEffect: {fileID: 4209784674986831215, guid: bd12ac1699664a7a9efb11c3efc80ab4, type: 3}
+  explodeEffect: {fileID: 3743669502687806263, guid: 739f667d93e7fde4ca82824d30feac1e, type: 3}
   followOwner: 0
   hitOncePerTarget: 0
+  afterHitPrefab: {fileID: 0}
+  afterHitDamageRate: 0.2
   warningSphere: {fileID: 0}
   warningDome: {fileID: 0}
 --- !u!114 &2279780071106036609

@@ -21,8 +21,36 @@ namespace PROJECT3D
 
         [Header("연출")]
         [SerializeField] private float fadeOutTime = 1.2f; // Stop 뒤 남은 불꽃이 사라질 때까지 기다리는 시간
+        [SerializeField] private Transform impactPoint;   // 새로 추가 : 바닥 착탄 이펙트 묶음 (BreathImpact). 매 프레임 줄기 끝(막힌 곳)으로 옮긴다
+        [SerializeField] private float particleReachExtra = 1f; // 새로 추가 : 줄기 파티클이 줄기 끝보다 이만큼 더 날아간다 (바닥에 부딪혀 퍼지게)
+        [SerializeField] private float particleReachRate  = 2f; // 새로 추가 : 파티클 계산 거리 배율. 끝부분은 작고 흐려서 눈에 보이는 길이가 계산의 절반쯤 → 2배로 맞춘다
+
+        // ===== 새로 추가 : 브레스 줄기 아래 땅이 전부 탄다 (화염구 폭발과 같은 탄 자국. 시간이 지나면 알아서 식고 사라진다) =====
+        //  [변경] 닿은 한 점에 원 → 줄기(입 → 줄기 끝, 막히면 거기까지) 아래 땅에 줄기 굵기만큼 직선 탄 자국
+        //         고개를 돌려 줄기 방향이 burnAngleStep만큼 바뀔 때마다 새로 (같은 방향은 burnRepeatTime마다 다시)
+        [Header("줄기 아래 불 (없으면 생략)")]
+        [SerializeField] private BossBurnScar burnScarPrefab;     // Boss/Burn/FX_BossBurnScar
+        [SerializeField] private float burnAngleStep   = 10f;     // 줄기 방향이 이 각도(도)만큼 바뀌면 새 탄 자국
+        [SerializeField] private float burnRepeatTime  = 2.5f;    // 같은 방향에 계속 뿜고 있으면 이 시간마다 새 탄 자국 (앞 것이 식기 전에)
+        [SerializeField] private float burnSpreadTime  = 0.25f;   // 입 쪽에서 줄기 끝까지 번지는 시간
+        [SerializeField] [Range(0.05f, 1f)] private float burnDensity = 0.35f; // 불꽃 수 배율 (탄 자국이 겹치므로 줄인다)
+
+        [Header("닿은 자리 불 (공중 브레스 : UseHitPointBurn)")]
+        [SerializeField] private float burnRadius      = 2.5f;   // 닿은 자리 탄 자국 하나의 반경
+        [SerializeField] private float burnSpacing     = 2f;     // 닿은 자리가 이만큼 움직이면 새 탄 자국
+        [SerializeField] private float burnGroundCheck = 1f;     // 줄기 끝에서 이만큼 더 쏴서 바닥을 찾는다 (줄기 끝이 바닥 바로 위에서 끝나는 경우)
+        // ===== 새로 추가 끝 =====
 
         private ParticleSystem[] particles;
+        // ===== 새로 추가 : 줄기 파티클 (입에서 앞으로 날아가는 것들) 길이 맞추기 =====
+        private readonly List<ParticleSystem> streamParticles = new List<ParticleSystem>();
+        private readonly List<Vector2> streamLifetimes = new List<Vector2>(); // 프리팹 수명 (x 최소 · y 최대)
+        private readonly List<float> streamReach = new List<float>();         // 프리팹 값으로 가장 멀리 가는 거리 (평균 속도 × 최대 수명)
+        private readonly List<Vector2> streamSpeeds = new List<Vector2>();    // 프리팹 속도 (x 최소 · y 최대)
+        private readonly List<float> streamRates = new List<float>();         // 새로 추가 : 프리팹 초당 뿜는 수
+        private float currentReachRate; // 이번 브레스의 거리 배율 (기본 particleReachRate. 공중 브레스는 SetParticleBoost로)
+        private float currentSpeedRate; // 이번 브레스의 속도 배율 (기본 1)
+        // ===== 새로 추가 끝 =====
         private readonly HashSet<CombatEntity> tickHits = new HashSet<CombatEntity>(); // 이번 틱에 맞은 대상
 
         private Vector3 beamOrigin;    // [변경] 원통 시작 (입)
@@ -32,6 +60,13 @@ namespace PROJECT3D
         private float   tickTimer;
         private float   stopTimer;
         private bool    isStopped;
+        private readonly List<Vector3> burnDirections = new List<Vector3>(); // 새로 추가 : 이번 브레스에서 태운 방향들 (수평)
+        private readonly List<float>   burnTimes      = new List<float>();   // 새로 추가 : 그 방향을 태운 시각 (burnClock 기준)
+        private float   burnClock;     // 새로 추가 : 브레스가 켜지고 지난 시간
+        private bool    isHitPointBurn; // 새로 추가 : 켜면 줄기 아래 전부 대신 닿은 자리만 탄다 (공중 브레스)
+        private bool    hasHitBurned;   // 새로 추가 : 닿은 자리 탄 자국을 남긴 적이 있는지
+        private Vector3 lastBurnPoint;  // 새로 추가 : 마지막 닿은 자리 탄 자국
+        private float   lastBurnTime;   // 새로 추가 : 그 시각 (burnClock 기준)
 
         #region UnityMethod
 
@@ -45,6 +80,7 @@ namespace PROJECT3D
             {
                 ParticleSystem.CollisionModule collision = particles[i].collision;
                 collision.collidesWith = blockMask;
+                AddStreamParticle(particles[i]); // 새로 추가
             }
         }
 
@@ -68,6 +104,8 @@ namespace PROJECT3D
                 if (stopTimer >= fadeOutTime) ReturnToPool();
                 return;
             }
+
+            burnClock += deltaTime; // 새로 추가
 
             tickTimer -= deltaTime;
             if (tickTimer > 0f) return;
@@ -112,6 +150,12 @@ namespace PROJECT3D
             tickTimer = 0f; // 켜자마자 첫 판정
             stopTimer = 0f;
             isStopped = false;
+            burnDirections.Clear(); // 새로 추가
+            burnTimes.Clear();      // 새로 추가
+            burnClock = 0f;         // 새로 추가
+            isHitPointBurn = false; // 새로 추가 : 기본은 줄기 아래 전부 (지상 브레스)
+            SetParticleBoost(particleReachRate, 1f, 1f); // 새로 추가 : 기본 거리 · 속도 · 뿜는 수 (지상 브레스)
+            hasHitBurned = false;   // 새로 추가
         }
 
         // [변경] 매 프레임 : 원통을 입(firePoint)에 붙이고 줄기 끝(endPoint)을 향하게. 지형 · 장애물에 닿으면 거기까지만
@@ -124,11 +168,54 @@ namespace PROJECT3D
             beamDirection = toEnd.normalized;
             fullLength = toEnd.magnitude;
             beamLength = fullLength;
-            if (Physics.Raycast(firePoint, beamDirection, out RaycastHit hit, fullLength, blockMask, QueryTriggerInteraction.Ignore))
-                beamLength = hit.distance;
+            // [변경] 줄기 끝보다 burnGroundCheck만큼 더 쏜다 : 판정 길이는 줄기 끝까지만, 닿은 자리(공중 브레스 불)는 그 너머 바닥까지 찾는다
+            bool isTouching = Physics.Raycast(firePoint, beamDirection, out RaycastHit hit, fullLength + burnGroundCheck, blockMask, QueryTriggerInteraction.Ignore);
+            if (isTouching) beamLength = Mathf.Min(hit.distance, fullLength);
+            if (isStopped == false) // 새로 추가 : 지상 = 줄기 아래 땅 전부 · 공중 = 닿은 자리만
+            {
+                if (isHitPointBurn == false) TryBurnUnderBeam();
+                else if (isTouching) TryBurnHitPoint(hit.point);
+            }
 
             transform.position = firePoint;
             transform.rotation = Quaternion.LookRotation(beamDirection); // 파티클 정면(Z) = 원통 방향
+            FitStreamToBeam(beamLength * currentReachRate + particleReachExtra); // 새로 추가 : 눈에 보이는 불길이 실제 줄기 끝까지 닿게 // [변경] × 이번 브레스 거리 배율
+
+            // 새로 추가 : 착탄 이펙트를 줄기 끝(바닥 · 막힌 곳)으로. 회전은 월드 기준 똑바로 (연기가 위로 피어오르게)
+            if (impactPoint != null)
+                impactPoint.SetPositionAndRotation(firePoint + beamDirection * beamLength, Quaternion.identity);
+        }
+
+        // 새로 추가 : 이번 브레스는 닿은 자리만 태운다 (공중 브레스. Launch 뒤에 부른다)
+        public void UseHitPointBurn()
+        {
+            isHitPointBurn = true;
+        }
+
+        // 새로 추가 : 이번 브레스의 파티클 거리 · 속도 배율 (공중 브레스는 길고 빠르게. Launch 뒤에 부른다)
+        //  거리 = 줄기 길이 × reachRate, 속도 = 프리팹 속도 × speedRate (수명은 FitStreamToBeam이 거리에 맞춰 줄인다)
+        //  [변경] emissionRate : 초당 뿜는 수 배율 (빨라지면 파티클 사이가 벌어져 성겨 보이므로 그만큼 늘린다)
+        public void SetParticleBoost(float reachRate, float speedRate, float emissionRate)
+        {
+            currentReachRate = reachRate;
+            currentSpeedRate = Mathf.Max(speedRate, 0.01f);
+            for (int i = 0; i < streamParticles.Count; i++)
+            {
+                ParticleSystem.MainModule main = streamParticles[i].main;
+                main.startSpeed = new ParticleSystem.MinMaxCurve(streamSpeeds[i].x * currentSpeedRate, streamSpeeds[i].y * currentSpeedRate);
+                ParticleSystem.EmissionModule emission = streamParticles[i].emission; // 새로 추가
+                emission.rateOverTimeMultiplier = streamRates[i] * emissionRate;
+            }
+        }
+
+        // 새로 추가 : 불꽃을 지우고 처음부터 다시 (방향 · 배율을 다 넣은 뒤 부른다 → 처음 불꽃부터 바른 방향으로)
+        public void RestartParticles()
+        {
+            for (int i = 0; i < particles.Length; i++)
+            {
+                particles[i].Clear(true);
+                particles[i].Play(true);
+            }
         }
 
         // 불꽃 뿜기 멈춤 → 남은 불꽃이 사라지면 풀로 (판정도 멈춘다)
@@ -144,6 +231,85 @@ namespace PROJECT3D
         #endregion
 
         #region 내부 설정
+
+        // ===== 새로 추가 : 줄기 파티클 길이 맞추기 =====
+        // 앞으로 날아가는 파티클(모양 켜짐 · 속도 있음)만 모아 프리팹 수명과 최대 거리를 기억한다 (속도가 상수 · 두 상수일 때만)
+        private void AddStreamParticle(ParticleSystem particle)
+        {
+            ParticleSystem.MainModule main = particle.main;
+            if (particle.shape.enabled == false) return;
+            if (TryGetRange(main.startSpeed, out Vector2 speed) == false) return;
+            if (TryGetRange(main.startLifetime, out Vector2 life) == false) return;
+
+            float averageSpeed = (speed.x + speed.y) * 0.5f;
+            if (averageSpeed < 1f || life.y <= 0f) return; // 제자리 파티클 (착탄 연기 등)
+
+            streamParticles.Add(particle);
+            streamLifetimes.Add(life);
+            streamReach.Add(averageSpeed * life.y);
+            streamSpeeds.Add(speed);
+            streamRates.Add(particle.emission.rateOverTimeMultiplier); // 새로 추가
+        }
+
+        // 가장 멀리 가는 파티클이 줄기 끝(length)에 닿도록 수명을 같은 비율로 줄이거나 늘린다 (속도 · 최소 / 최대 비율은 그대로)
+        //  새로 뿜는 파티클부터 적용된다 → 고개를 돌려 길이가 바뀌어도 자연스럽게 따라간다
+        private void FitStreamToBeam(float length)
+        {
+            for (int i = 0; i < streamParticles.Count; i++)
+            {
+                float rate = length / (streamReach[i] * currentSpeedRate); // [변경] 빨라진 만큼 수명을 줄인다
+                ParticleSystem.MainModule main = streamParticles[i].main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(streamLifetimes[i].x * rate, streamLifetimes[i].y * rate);
+            }
+        }
+
+        private static bool TryGetRange(ParticleSystem.MinMaxCurve curve, out Vector2 range)
+        {
+            if (curve.mode == ParticleSystemCurveMode.Constant) { range = new Vector2(curve.constant, curve.constant); return true; }
+            if (curve.mode == ParticleSystemCurveMode.TwoConstants) { range = new Vector2(curve.constantMin, curve.constantMax); return true; }
+            range = Vector2.zero;
+            return false;
+        }
+        // ===== 새로 추가 끝 =====
+
+        // 새로 추가 : 닿은 자리에 원 탄 자국 (처음 · 자리가 burnSpacing 이상 움직였을 때 · 같은 자리에 burnRepeatTime 이상 닿고 있을 때)
+        private void TryBurnHitPoint(Vector3 point)
+        {
+            if (burnScarPrefab == null) return;
+            if (hasHitBurned && Vector3.Distance(point, lastBurnPoint) < burnSpacing && burnClock - lastBurnTime < burnRepeatTime) return;
+
+            BossBurnScar.SpawnCircle(burnScarPrefab, point, burnRadius);
+            hasHitBurned = true;
+            lastBurnPoint = point;
+            lastBurnTime = burnClock;
+        }
+
+        // 새로 추가 : 줄기 아래 땅에 직선 탄 자국 (입 바로 아래 → 줄기 끝 · 막힌 곳, 폭 = 줄기 평균 굵기)
+        //  지금 방향 근처(burnAngleStep 절반 안)를 최근(burnRepeatTime 안)에 태웠으면 생략 → 고개를 돌린 만큼만 새로 탄다
+        private void TryBurnUnderBeam()
+        {
+            if (burnScarPrefab == null) return;
+
+            Vector3 end = beamOrigin + beamDirection * beamLength;
+            Vector3 flat = end - beamOrigin;
+            flat.y = 0f;
+            float length = flat.magnitude;
+            if (length < 0.5f) return; // 거의 바로 아래로 뿜는 중
+            Vector3 direction = flat / length;
+
+            for (int i = 0; i < burnDirections.Count; i++)
+            {
+                if (burnClock - burnTimes[i] >= burnRepeatTime) continue; // 오래돼서 식는 중
+                if (Vector3.Angle(burnDirections[i], direction) < burnAngleStep * 0.5f) return; // 이미 타고 있다
+            }
+
+            Vector3 start = new Vector3(beamOrigin.x, end.y, beamOrigin.z); // 입 바로 아래 (높이는 줄기 끝 바닥. 경사는 탄 자국이 직접 잰다)
+            float width = beamStartRadius + beamEndRadius; // 시작 · 끝 반경의 평균 × 2
+            BossBurnScar.SpawnLine(burnScarPrefab, start, direction, length, width, burnSpreadTime, burnDensity);
+
+            burnDirections.Add(direction);
+            burnTimes.Add(burnClock);
+        }
 
         // [변경] 원통 축을 따라 구를 놓아 닿은 플레이어를 한 번씩 때린다 (브레스는 보스만 쓴다 → 대상 = 플레이어)
         private void HitAlongBeam()

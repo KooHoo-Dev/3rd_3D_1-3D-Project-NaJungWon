@@ -8,6 +8,7 @@ namespace PROJECT3D
 {
     // 점프 내려찍기 (지상 패턴) : 대상이 멀 때 거리를 한 번에 좁히는 패턴
     //  - 대상 자리로 포물선 점프 → 착지 순간 원형 판정
+    //  - [변경] 상승은 점점 느려지고, 하강은 점점 빨라진다 (꼭대기는 peakAt 지점, 하강 가속 = fallPower). 멀수록 높이 뛴다
     //  - 착지 자리에 보스 몸이 들어가야만 (좁은 골목 안으로는 못 뛴다)
     //  - 최대 거리 없음 : 멀수록 공중 시간이 길어진다 (jumpSpeed). 원거리 위주로 나오게 하려면 선호 거리를 멀리 (예 20 ~ 999), 구간 밖 비율은 작게
     //  - 판정은 HitUnit (Assets/00. 3D Game/Boss/Hit_BossJumpSlam)
@@ -27,8 +28,11 @@ namespace PROJECT3D
         [SerializeField] private float takeOffTime  = 0.5f; // TakeOff 애니가 이 진행률이 되면 땅을 박찬다
         [SerializeField] private float airTime      = 1.2f; // 가장 짧은 공중 시간 (= 착지 범위표시가 차오르는 시간)
         [SerializeField] private float jumpSpeed    = 20f;  // 공중 수평 속도. 멀면 '거리 / 이 값'만큼 오래 난다 (airTime보다 짧아지지는 않음)
-        [SerializeField] private float jumpHeight   = 8f;   // 포물선 꼭대기 높이 (airTime으로 뛸 때)
-        [SerializeField] private float maxJumpHeight = 20f; // 오래 날수록 높이도 비례해서 올라가는데, 이 높이까지만
+        [SerializeField] private float jumpHeight   = 8f;   // 꼭대기 높이 (가장 가까운 거리 jumpMinDistance일 때) // [변경]
+        [SerializeField] private float heightPerMeter = 0.5f; // 새로 추가 : jumpMinDistance보다 1m 멀 때마다 꼭대기가 이만큼 높아진다
+        [SerializeField] private float maxJumpHeight = 20f; // 멀수록 높이도 올라가는데, 이 높이까지만
+        [SerializeField] [Range(0.2f, 0.9f)] private float peakAt = 0.6f; // 새로 추가 : 공중 시간 중 꼭대기에 닿는 지점 (뒤로 갈수록 하강이 짧고 빠르다)
+        [SerializeField] [Range(1f, 5f)] private float fallPower = 3f;    // 새로 추가 : 하강 가속 (1 = 일정 속도, 2 = 중력처럼, 클수록 마지막에 빠르게 내려찍는다)
         [SerializeField] [Range(0f, 1f)] private float landingAnimAt = 0.6f; // airTime 기준 진행률. 착지 애니는 착지 '그만큼 전'에 튼다 (오래 날아도 같은 타이밍)
         [SerializeField] private float landingAnimSpeed = 3f; // 착지 애니 배속 (원본이 길어서 긴장감이 떨어짐)
         [SerializeField] private float landRestTime = 1f;   // 착지 후 멈춰 있는 시간 (플레이어 딜 타이밍)
@@ -84,7 +88,7 @@ namespace PROJECT3D
             // 박차는 순간 착지 자리에 판정을 미리 깔고, 첫 판정 시각 = 착지 시각 (그동안 범위표시가 차오른다)
             SummonHit slam = Controller.SpawnHit(slamHitPrefab, landPoint + Vector3.up * groundOffset, Vector3.forward, slamDamageRate) as SummonHit;
             float flyTime = Mathf.Max(airTime, flat.magnitude / Mathf.Max(jumpSpeed, 0.01f)) / PatternSpeed; // 멀수록 오래 난다 · 발악 때 빨라진다 (공중 시간 = 착지 범위표시 시간)
-            float height = Mathf.Min(jumpHeight * flyTime / (airTime / PatternSpeed), maxJumpHeight); // 오래 날수록 높게
+            float height = Mathf.Min(jumpHeight + Mathf.Max(0f, flat.magnitude - jumpMinDistance) * heightPerMeter, maxJumpHeight); // [변경] 오래 날수록 → 멀수록 높게
             float landingLeadTime = airTime * (1f - landingAnimAt) / PatternSpeed; // 착지 이 시간 전에 착지 애니
             if (slam != null) slam.SetDelay(flyTime);
             if (slam != null && IsRage) slam.EnableBurnScar(); // 새로 추가 : 발악 페이즈면 착지 이펙트와 함께 착지 범위 바닥이 탄다 (화염구처럼 시간이 지나면 사라짐)
@@ -98,7 +102,7 @@ namespace PROJECT3D
             {
                 t = Mathf.Min(1f, t + WorldClock.Instance.DeltaTime / Mathf.Max(flyTime, 0.01f));
                 Vector3 position = Vector3.Lerp(start, landPoint, t);
-                position.y += 4f * height * t * (1f - t); // 0 → 꼭대기(height) → 0
+                position.y += GetJumpHeight(t) * height; // [변경] 0 → 꼭대기(height) → 0 : 상승은 느려지고 하강은 빨라진다
                 body.position = position;
 
                 if (isLandingPlayed == false && (1f - t) * flyTime <= landingLeadTime)
@@ -131,6 +135,19 @@ namespace PROJECT3D
             Controller.SetUnstoppable(false);
             Controller.StopMove();
             Controller.EndManualRotation();
+        }
+
+        // 새로 추가 : 진행률 t(0 ~ 1) → 높이 비율 (0 → 1 → 0)
+        //  상승(0 ~ peakAt) : 점점 느려지며 꼭대기로 / 하강(peakAt ~ 1) : fallPower 제곱으로 점점 빨라지며 내려찍는다
+        private float GetJumpHeight(float t)
+        {
+            if (t < peakAt)
+            {
+                float rise = 1f - t / peakAt;
+                return 1f - rise * rise;
+            }
+            float fall = (t - peakAt) / Mathf.Max(1f - peakAt, 0.01f);
+            return 1f - Mathf.Pow(fall, fallPower);
         }
 
         // 대상 자리의 밟는 높이 (바위 위에 있으면 그 위로)

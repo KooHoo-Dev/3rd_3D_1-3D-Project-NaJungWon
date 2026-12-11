@@ -3,6 +3,8 @@
 //  1. 표면이 구 안 + 그릴 레이어 → 그 표면에 그린다
 //     경사 / 장애물 위에서도 "구와 표면이 실제로 겹치는 모양" 그대로 (구 중심보다 높거나 낮으면 그만큼 작아진다)
 //  2. 그 밖 (표면이 구 아래 / 구 밖) → 구 중심 높이의 수평 원에 그린다 (낭떠러지 위 등 허공)
+//  [변경] 1은 항상 그리고, 2는 _AirMode = 1 일 때만 그린다 (스크립트가 범위 안 바닥을 재서 넣는다)
+//     내리막처럼 바닥이 구를 조금 벗어난 정도면 허공 원 없이 구 안 바닥만 → 두 겹으로 그려지던 것
 //  - 원 텍스처는 구 중심에서의 거리(반경 비율)로 펼쳐서, 텍스처 테두리 = 실제 판정 경계
 //  - 진행도 : 중심에서 바깥으로 _Fill 비율만큼 _FillColor로 차오른다
 Shader "PROJECT3D/ArtilleryRangeIndicator"
@@ -19,6 +21,7 @@ Shader "PROJECT3D/ArtilleryRangeIndicator"
         _Center ("구 중심 (스크립트가 넣음)", Vector) = (0, 0, 0, 0)
         _Radius ("구 반경 (스크립트가 넣음)", Float) = 1
         _LayerMask ("그릴 레이어 (스크립트가 넣음)", Integer) = 3072
+        _AirMode ("허공에 그리기 (스크립트가 넣음)", Float) = 0 // 새로 추가
     }
 
     SubShader
@@ -62,6 +65,7 @@ Shader "PROJECT3D/ArtilleryRangeIndicator"
                 float4 _Center;
                 float  _Radius;
                 int    _LayerMask;
+                float  _AirMode; // 새로 추가
             CBUFFER_END
 
             static const float TEX_EDGE = 0.977; // 원 텍스처에서 바깥 테두리가 끝나는 반경 (텍스처 반폭 비율)
@@ -103,6 +107,7 @@ Shader "PROJECT3D/ArtilleryRangeIndicator"
                 }
 
                 // 2. 그 밖 → 구 중심 높이의 수평 원 (표면보다 카메라 쪽에 있을 때만 = 다른 물체에 가려지지 않을 때)
+                if (_AirMode < 0.5) return 0; // [변경] 범위 대부분이 구 안 바닥이면 허공에 그리지 않는다
                 if (abs(surface.rayDir.y) < 1e-4) return 0;
                 float planeDistance = (center.y - surface.cameraWS.y) / surface.rayDir.y;
                 if (planeDistance <= 0.0 || planeDistance >= surface.distance) return 0;

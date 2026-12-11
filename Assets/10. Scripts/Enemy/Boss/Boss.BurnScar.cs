@@ -20,6 +20,7 @@ namespace PROJECT3D
         private static readonly int StartId     = Shader.PropertyToID("_StartBurning");
         private static readonly int StopId      = Shader.PropertyToID("_StopBurning");
         private static readonly int FadeId      = Shader.PropertyToID("_Fade");
+        private static readonly int HeightLimitId = Shader.PropertyToID("_HeightLimit"); // 새로 추가 : 높이 제한 (시작 아래 · 위, 끝 아래 · 위)
 
         [Header("연결 (에디터 메뉴가 넣는다)")]
         [SerializeField] private Renderer scarRenderer;  // 자식 Scar ([변경] 눕힌 판 → 범위를 감싸는 상자 Cube. 셰이더가 상자 안 실제 바닥에 그린다)
@@ -63,6 +64,10 @@ namespace PROJECT3D
         private float smokeCount;
         private float density = 1f; // 새로 추가 : 불꽃 · 연기 수 배율
         private float spreadLimit = 1f; // 새로 추가 : 번짐이 여기까지만 (돌진이 벽에 막혀 일찍 멈추면 거기서 멈춘다)
+        // 새로 추가 : 이 높이 사이 바닥만 탄다 (범위 밖 바닥 = 낭떠러지 아래 등은 안 탄다)
+        //  [변경] 시작(중심 · 직선 시작) → 끝(반경 · 직선 끝)으로 높이 제한이 이어진다 (브레스 줄기처럼 멀수록 낮아지는 범위)
+        private const float NoLimit = 100000f;
+        private Vector4 heightLimit = new Vector4(-NoLimit, NoLimit, -NoLimit, NoLimit); // x 시작 아래 · y 시작 위 · z 끝 아래 · w 끝 위
 
         #region 꺼내기
 
@@ -131,6 +136,23 @@ namespace PROJECT3D
 
         // 새로 추가 : 번짐을 지금 번진 자리에서 멈춘다 (돌진이 벽에 막히거나 끊겼을 때). 그 뒤 단계(타기 → 식기 → 사라짐)는 지금부터 이어서
         //  - 번짐 시간을 돌진 시간과 같게 꺼냈으므로 '지금 번진 자리' = 보스가 멈춘 자리
+        // 새로 추가 : minY ~ maxY 높이 사이 바닥만 태운다 (꺼낸 바로 뒤에 부른다. 범위표시가 범위로 치는 높이와 맞춘다)
+        //  상자 높이를 그 사이로 줄이고(셰이더는 상자 안 바닥만 그린다), 불꽃 · 연기도 그 사이 바닥에서만
+        public void LimitHeight(float minY, float maxY)
+        {
+            LimitHeight(minY, maxY, minY, maxY); // [변경] 시작 · 끝 같은 높이
+        }
+
+        // 새로 추가 : 시작 → 끝으로 이어지는 높이 제한 (브레스 줄기 아래 직선 : 입 쪽은 높고 끝은 낮다)
+        public void LimitHeight(float startMinY, float startMaxY, float endMinY, float endMaxY)
+        {
+            heightLimit = new Vector4(startMinY, startMaxY, endMinY, endMaxY);
+            FitScarToBounds();
+            scarRenderer.GetPropertyBlock(block);
+            block.SetVector(HeightLimitId, heightLimit);
+            scarRenderer.SetPropertyBlock(block);
+        }
+
         public void StopSpread()
         {
             if (timer >= currentSpreadTime) return; // 이미 끝까지 번졌다
@@ -168,6 +190,7 @@ namespace PROJECT3D
             smokeCount = 0f;
             density = 1f; // 새로 추가
             spreadLimit = 1f; // 새로 추가
+            heightLimit = new Vector4(-NoLimit, NoLimit, -NoLimit, NoLimit); // 새로 추가 // [변경]
 
             CalculateBounds();
             MeasureGroundHeight(); // 새로 추가 : 경사 · 언덕 높이 범위
@@ -179,6 +202,7 @@ namespace PROJECT3D
             block.SetVector(ShapeSizeId, new Vector4(sizeA, sizeB, 0f, 0f));
             block.SetVector(BoundsId, new Vector4(boundsMin.x, boundsMin.y, boundsSize.x, boundsSize.y));
             block.SetFloat(MarginId, margin);
+            block.SetVector(HeightLimitId, heightLimit); // 새로 추가
             scarRenderer.SetPropertyBlock(block);
             SetProgress(0f, 0f, 0f, 0f);
 
@@ -249,8 +273,9 @@ namespace PROJECT3D
         {
             Transform scar = scarRenderer.transform;
             Vector2 center = boundsMin + boundsSize * 0.5f;
-            float bottom = groundMinY - projectHeight * 0.5f;
-            float top = groundMaxY + projectHeight * 0.5f;
+            float bottom = Mathf.Max(groundMinY - projectHeight * 0.5f, Mathf.Min(heightLimit.x, heightLimit.z)); // [변경] 높이 제한 안으로
+            float top = Mathf.Min(groundMaxY + projectHeight * 0.5f, Mathf.Max(heightLimit.y, heightLimit.w));    // [변경]
+            if (top <= bottom) top = bottom + 0.01f; // 새로 추가 : 제한 안에 바닥이 없으면 납작하게 (아무것도 안 그린다)
             scar.localPosition = new Vector3(center.x, (bottom + top) * 0.5f - transform.position.y, center.y);
             scar.localRotation = Quaternion.identity;
             scar.localScale = new Vector3(boundsSize.x, top - bottom, boundsSize.y);
@@ -300,6 +325,10 @@ namespace PROJECT3D
 
                 point = transform.TransformPoint(new Vector3(p.x, 0f, p.y));
                 point = SnapToGround(point); // [변경] 울퉁불퉁한 바닥 높이에 붙인다
+                float limitT = Mathf.Clamp01(along / Mathf.Max(sizeA, 0.0001f));      // 새로 추가 : 시작 → 끝 비율
+                float limitMin = Mathf.Lerp(heightLimit.x, heightLimit.z, limitT);
+                float limitMax = Mathf.Lerp(heightLimit.y, heightLimit.w, limitT);
+                if (point.y < limitMin || point.y > limitMax) continue; // 새로 추가 : 높이 제한 밖 바닥이면 다른 자리
                 return true;
             }
             point = Vector3.zero;

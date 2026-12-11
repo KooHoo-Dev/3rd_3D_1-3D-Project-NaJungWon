@@ -93,7 +93,11 @@ namespace PROJECT3D
                 {
                     PlayExplodeEffect(); // [변경] PlayEffect → 따라가기형이면 이펙트를 기억해 두고 같이 옮긴다
                     SpawnAfterHit();     // 새로 추가 : 폭발 자리에 장판
-                    if (isBurnOn) BossBurnScar.SpawnCircle(burnScarPrefab, transform.position, currentHitRadius); // 새로 추가 : 판정 범위만큼 바닥이 탄다 (프리팹이 없으면 SpawnCircle이 생략)
+                    if (isBurnOn) // [변경] 허공이면 안 태우던 것 → 구 높이(중심 ± 반경) 안 바닥만 태운다 (범위표시가 범위로 치는 곳)
+                    {
+                        BossBurnScar scar = BossBurnScar.SpawnCircle(burnScarPrefab, transform.position, currentHitRadius); // 새로 추가 : 판정 범위만큼 바닥이 탄다 (프리팹이 없으면 SpawnCircle이 생략)
+                        if (scar != null) scar.LimitHeight(transform.position.y - currentHitRadius, transform.position.y + currentHitRadius);
+                    }
                 }
 
                 List<CombatEntity> targets = FindTouching();

@@ -31,6 +31,7 @@ Shader "PROJECT3D/BossBurnScar"
         _Shape       ("모양 (0 원 · 1 부채꼴 · 2 직선)", Float) = 0
         _ShapeSize   ("크기 (x 반경 또는 길이 · y 부채꼴 반각(라디안) 또는 직선 반폭)", Vector) = (3, 0.6, 0, 0)
         _Bounds      ("판 범위 (xy 최소 · zw 크기, 미터)", Vector) = (-3, -3, 6, 6)
+        _HeightLimit ("높이 제한 (스크립트가 넣음. 시작 아래 · 위, 끝 아래 · 위)", Vector) = (-100000, 100000, -100000, 100000) // 새로 추가
         _Margin      ("범위 밖으로 번지는 정도 (미터, ±)", Float) = 0.6
         _LayerMask   ("그릴 레이어 (Ground + Obstacle)", Integer) = 3072 // [변경] 1024 → 3072 : 장애물 위에도 탄다
         _SideFade    ("벽면 숨김 기준 (0 = 끔)", Range(0, 1)) = 0.35
@@ -87,6 +88,7 @@ Shader "PROJECT3D/BossBurnScar"
                 float _Shape;
                 float4 _ShapeSize;
                 float4 _Bounds;
+                float4 _HeightLimit; // 새로 추가
                 float _Margin;
                 float _Spread;
                 float _StartBurning;
@@ -130,6 +132,12 @@ Shader "PROJECT3D/BossBurnScar"
                 float2 uv = local.xz + 0.5;
 
                 float2 p = _Bounds.xy + uv * _Bounds.zw; // 바닥 위 좌표 (미터)
+
+                // 새로 추가 : 높이 제한 (시작 → 끝으로 이어진다. 브레스 줄기처럼 멀수록 낮아지는 범위 밖 바닥은 안 탄다)
+                float limitT = saturate((_Shape > 1.5 ? p.y : length(p)) / max(_ShapeSize.x, 1e-4));
+                float limitMin = lerp(_HeightLimit.x, _HeightLimit.z, limitT);
+                float limitMax = lerp(_HeightLimit.y, _HeightLimit.w, limitT);
+                if (surface.positionWS.y < limitMin || surface.positionWS.y > limitMax) return 0;
                 float2 maskUV = p * _MaskScale;
                 float4 mask = Mask(maskUV);
                 float bigNoise = Mask(maskUV * 0.35 + 0.37).b; // 가장자리 · 번짐 앞쪽을 흔드는 큰 노이즈

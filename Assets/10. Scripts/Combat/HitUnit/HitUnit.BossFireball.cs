@@ -146,7 +146,11 @@ namespace PROJECT3D
             transform.position = position;
             HitUnit explosion = SpawnHit(explodePrefab, position, Vector3.forward);
             if (explosion is SummonHit summon) summon.SetDelay(0f);
-            if (explodePrefab != null) BossBurnScar.SpawnCircle(burnScarPrefab, position, explodePrefab.HitRadius); // 새로 추가 : 폭발 범위만큼 바닥이 타오른다
+            if (explodePrefab != null) // [변경] 허공이면 안 태우던 것 → 구 높이(중심 ± 반경) 안 바닥만 태운다 (범위표시가 범위로 치는 곳)
+            {
+                BossBurnScar scar = BossBurnScar.SpawnCircle(burnScarPrefab, position, explodePrefab.HitRadius); // 새로 추가 : 폭발 범위만큼 바닥이 타오른다
+                if (scar != null) scar.LimitHeight(position.y - explodePrefab.HitRadius, position.y + explodePrefab.HitRadius);
+            }
             ReturnToPool();
         }
 

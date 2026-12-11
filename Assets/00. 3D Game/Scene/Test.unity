@@ -495,8 +495,9 @@ MonoBehaviour:
   fadeTime: 0.15
   readyTime: 1
   dashSpeed: 18
+  dashRange: 30
+  rageDashRange: 36
   overshoot: 6
-  maxDashDistance: 35
   dashRestTime: 0.8
   dashHitPrefab: {fileID: 7864299258666438970, guid: d4b2a192761ec8449b34e784e3fe15b0, type: 3}
   dashDamageRate: 1.5
@@ -3295,6 +3296,11 @@ MonoBehaviour:
   bodyRenderer: {fileID: 290763343}
   glowMaterial: {fileID: 2100000, guid: df2f53edbf5154b45ad37360e0689ba8, type: 2}
   embersPrefab: {fileID: 7592957062614001665, guid: d59a3bf3201169e4ca7b176776438a7f, type: 3}
+  flamePrefab: {fileID: 6946349159265702291, guid: 81134475c4caa494c83164f6c310f1c4, type: 3}
+  eyePrefab: {fileID: 7406215495647088473, guid: 730d20b9ba256ca458f568e752b96378, type: 3}
+  headBoneName: VolcanoDragon_ Head
+  eyeOffset: {x: -1.17, y: -0.21, z: 0.45}
+  beamDirection: {x: -0.3, y: 0, z: 1}
   glowInTime: 2
   glowOutTime: 2
 --- !u!1 &293892365
@@ -9179,7 +9185,15 @@ MonoBehaviour:
   maxTargetDistance: 30
   lineWarning: {fileID: 7200000000000000005, guid: b5c37d08c27a4053aa9fe98fad4267ef, type: 3}
   strafeSpeed: 20
-  beamAhead: 5
+  particleReachRate: 4
+  particleSpeedRate: 4
+  particleEmissionRate: 4
+  beamAhead: 20
+  retreatHeight: 3
+  retreatTimeRate: 0.7
+  jawBoneName: VolcanoDragon_ Ponytail1
+  jawOpenAngle: -30
+  jawOpenTime: 0.15
   breathPrefab: {fileID: 1018945899521536243, guid: 0541dd0463ed7f94e97aa5ae9b9683af, type: 3}
   damageRate: 0.3
 --- !u!1 &1816031479 stripped

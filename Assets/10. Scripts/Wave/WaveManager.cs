@@ -114,6 +114,24 @@ namespace PROJECT3D
             SpawnEnemies(def, count, center, minDistance, maxDistance, weaponChest, hpRate, damageRate);
         }
 
+        // 새로 추가 : 정한 자리 · 방향에 한 마리 소환 (보스 제단 : 제단 중앙에서 플레이어를 바라보며). 소환한 몹을 돌려준다
+        public Enemy SpawnAt(EnemyDef def, Vector3 position, Quaternion rotation, float hpRate, float damageRate)
+        {
+            if (def == null || def.Enemy == null) return null;
+
+            Enemy enemy = ObjectPoolManager.Instance.GetObjectOrNull(def.Enemy.gameObject) as Enemy;
+            if (enemy == null)
+            {
+                Debug.LogWarning("[WaveManager] 생성하려는 enemy가 존재하지 않습니다.");
+                return null;
+            }
+
+            enemy.transform.SetPositionAndRotation(position, rotation);
+            enemy.Init(def, hpRate, damageRate);
+            enemy.gameObject.SetActive(true);
+            return enemy;
+        }
+
         // 새로 추가 : 시간 강화 배율 (1분마다 복리로 곱해진다). 보스 제단도 같은 계산에 자기 증가율을 넣어 쓴다
         public static float GetGrowthRate(float growthPerMinute, float minutes)
         {

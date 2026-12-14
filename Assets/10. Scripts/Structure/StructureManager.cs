@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization; // 새로 추가 : 필드 이름 변경 (FormerlySerializedAs)
 
 namespace PROJECT3D
 {
@@ -22,10 +23,12 @@ namespace PROJECT3D
 
         // 새로 추가 : 보스 제단 (프리팹은 structures.tsv의 Boss 줄)
         [Header("보스 제단")]
-        [SerializeField] private Transform bossAltarPoint;          // 제단을 생성할 자리 (씬에 빈 오브젝트를 놓고 연결. 높이는 그 칸의 바닥)
-        [SerializeField] private float bossAltarOpenTime = 900f;    // 제단을 생성할 게임 시간(초). 900 = 15:00
+        [FormerlySerializedAs("bossAltarPoint")] // [변경] bossAltarPoint → bossSpawnPosition (씬의 BossSpawnPosition 오브젝트)
+        [SerializeField] private Transform bossSpawnPosition;       // 제단을 생성할 자리 (씬의 BossSpawnPosition. 높이는 그 칸의 바닥)
+        [SerializeField] private float bossAltarOpenTime = 300f;    // [변경] 900 → 300 : 제단을 생성할 게임 시간(초). 300 = 5:00
         private StructureDef bossAltarDef;                          // structures.tsv의 Boss 줄 (없거나 프리팹이 없으면 생성 안 함)
         private bool isBossAltarSpawned;
+        public float BossAltarOpenTime => bossAltarOpenTime; // 새로 추가 : 퀘스트 UI가 제단까지 남은 시간을 보여 준다
 
         private readonly List<StructureDef> spawnableDefs = new List<StructureDef>(); // 소환할 수 있는 구조물 (프리팹 있는 줄)
         private readonly List<Structure> spawned = new List<Structure>();             // 내가 소환한 구조물 (올라오는 / 사라지는 중 포함)
@@ -113,16 +116,16 @@ namespace PROJECT3D
             spawned.Add(structure);
         }
 
-        // 새로 추가 : bossAltarOpenTime이 되면 bossAltarPoint에 보스 제단을 한 번 생성
+        // 새로 추가 : bossAltarOpenTime이 되면 bossSpawnPosition에 보스 제단을 한 번 생성
         private void UpdateBossAltar()
         {
             if (isBossAltarSpawned) return;
             if (WorldClock.Instance.ElapsedTime < bossAltarOpenTime) return;
             isBossAltarSpawned = true; // 실패해도 다시 시도하지 않는다 (경고만)
 
-            if (bossAltarPoint == null || bossAltarDef == null || bossAltarDef.Prefab == null)
+            if (bossSpawnPosition == null || bossAltarDef == null || bossAltarDef.Prefab == null)
             {
-                Debug.LogWarning("[StructureManager] 보스 제단 자리(bossAltarPoint) 또는 structures.tsv Boss 줄의 프리팹이 없어 제단을 생성하지 않습니다");
+                Debug.LogWarning("[StructureManager] 보스 제단 자리(bossSpawnPosition) 또는 structures.tsv Boss 줄의 프리팹이 없어 제단을 생성하지 않습니다");
                 return;
             }
 
@@ -134,7 +137,7 @@ namespace PROJECT3D
             }
 
             // 지정한 자리의 칸 바닥 높이 (맵 밖이면 지정한 높이 그대로)
-            Vector3 position = bossAltarPoint.position;
+            Vector3 position = bossSpawnPosition.position;
             Tile tile = MapGrid.Instance.Grid.GetTileOrNull(position);
             if (tile != null) position.y = tile.GroundHeight;
 

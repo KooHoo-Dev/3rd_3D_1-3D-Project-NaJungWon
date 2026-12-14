@@ -36,7 +36,7 @@ namespace PROJECT3D
                 {
                     ID = dto.ID,
                     Name = dto.Name,
-                    Type = dto.Type,
+                    Type = dto.StructureType, // [변경]
                     Prefab = prefab,
                     Value = dto.Value,
                     SpawnInterval = dto.SpawnInterval, // 새로 추가

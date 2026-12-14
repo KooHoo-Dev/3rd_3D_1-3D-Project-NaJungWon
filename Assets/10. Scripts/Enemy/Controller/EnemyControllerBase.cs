@@ -454,7 +454,8 @@ namespace PROJECT3D
         #region 출현 연출
 
         // 출현 연출 끝 → 이때부터 조준 / 피격 / 분리 대상 (올라오는 동안은 무적)
-        private void FinishSpawnRise()
+        //  [변경] private → public : 보스 등장 연출(BossIntro)이 DoTween 상승 대신 직접 올리고 끝에 부른다
+        public void FinishSpawnRise()
         {
             EnemyRegistry.RemoveRising();
             EnemyRegistry.Register(Enemy);

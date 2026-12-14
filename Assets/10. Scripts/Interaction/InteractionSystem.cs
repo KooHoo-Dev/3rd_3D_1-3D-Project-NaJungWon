@@ -32,6 +32,7 @@ namespace PROJECT3D
         {
             if (isRunning == false) return;
             if (WorldClock.Instance.IsPaused) return; // 일시정지 중에는 게이지 멈춤
+            if (PlayerController.IsInputLocked) return; // 새로 추가 : 연출 중에는 상호작용 안 함
 
             float deltaTime = WorldClock.Instance.DeltaTime;
 

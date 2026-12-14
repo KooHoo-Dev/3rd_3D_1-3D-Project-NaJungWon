@@ -6,14 +6,14 @@ namespace PROJECT3D
     {
         Heal,   // 회복 : 활성화한 플레이어 최대 체력의 Value% 회복
         Magnet, // 자석 : 맵의 모든 경험치 구슬이 활성화한 플레이어에게
-        Boss,   // 보스 제단 ([변경] StructureManager가 bossAltarOpenTime에 bossAltarPoint 자리에 한 번 생성. 프리팹은 BossAltarStructure, MaxCount 0이라 주기 소환은 안 함)
+        Boss,   // 보스 제단 ([변경] StructureManager가 bossAltarOpenTime에 bossSpawnPosition 자리에 한 번 생성. 프리팹은 BossAltarStructure, MaxCount 0이라 주기 소환은 안 함)
     }
 
     public class StructureDto
     {
         public int ID;
         public string Name;
-        public StructureType Type;
+        public StructureType StructureType; // [변경] Type → StructureType : 표 열 이름과 같아야 읽힌다 (Type이면 매번 기본값 Heal → 보스 줄을 못 찾았다)
         public string PrefabKey;
         public float Value;
         public float SpawnInterval;

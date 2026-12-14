@@ -119,6 +119,7 @@ namespace PROJECT3D
         public override bool IsUnstoppable => isUnstoppable; // 새로 추가 : Enemy.Knockback이 확인한다
         public BossPhase Phase        { get => phase; set { phase = value; appliedPhase = value; } } // [변경] 인스펙터에서 보고 바꿀 수 있게 필드로. [변경] 인스펙터 변경 감지용으로 appliedPhase도 같이
         public BossState CurrentState { get; private set; }
+        public bool      IgnoreWorldPause { get; set; } // 새로 추가 : true면 세계 시간이 멈춰도 애니메이션이 돈다 (보스 등장 연출)
         public float     AnimSpeed    { get; set; } = 1f; // 애니메이션 속도 배율 (발악 때 올림)
         public float     PatternAnimSpeedRate { get; set; } = 1f; // 새로 추가 : 패턴이 잠깐 애니를 빠르게 (착지 등). AnimSpeed에 곱한다. 패턴 Exit에서 1로
         public Animator  BossAnimator => Animator;        // 상태들이 쓰는 애니메이터 (부모의 Animator는 protected라 공개용)
@@ -240,6 +241,7 @@ namespace PROJECT3D
             base.OnEnable(); // 출현 연출(땅에서 올라오기) 시작
             Phase = startPhase; // [변경] Ground 고정 → 인스펙터에서 정한 시작 페이즈
             AnimSpeed = 1f;
+            IgnoreWorldPause = false; // 새로 추가
             PatternAnimSpeedRate = 1f; // 새로 추가
             lastPattern = null; // 새로 추가
             nextStaggerTime = 0f;  // 새로 추가
@@ -1043,7 +1045,8 @@ namespace PROJECT3D
         private void UpdateAnimatorSpeed()
         {
             if (Animator == null) return;
-            Animator.speed = WorldClock.Instance.Scale * AnimSpeed * PatternAnimSpeedRate; // [변경] 패턴 배속 곱하기
+            float worldScale = IgnoreWorldPause ? 1f : WorldClock.Instance.Scale; // 새로 추가 : 등장 연출 중에는 세계가 멈춰도 움직인다
+            Animator.speed = worldScale * AnimSpeed * PatternAnimSpeedRate; // [변경] 패턴 배속 곱하기 · [변경] 등장 연출
         }
 
         #endregion

@@ -45,6 +45,10 @@ namespace PROJECT3D
         private bool isOn;   // 빛 머티리얼을 붙였는지
         private bool isIgnited; // [변경] 분노 포효가 밀어내는 순간 켠다 (Ignite). 처음부터 발악 페이즈로 시작했을 때는 페이즈만 보고 켠다
         private bool isStartChecked; // [변경] 나온 첫 프레임에 시작 페이즈를 봤는지 (이후로는 페이즈 값을 보지 않는다)
+        // 새로 추가 : 등장 연출의 잠깐 발광 (실제 시간. 세계가 멈춰도 돈다)
+        private bool isFlashing;
+        private float flashTime;
+        private float flashIn, flashHold, flashOut;
 
         private void Awake()
         {
@@ -59,6 +63,7 @@ namespace PROJECT3D
             TurnOff(); // 풀 재사용 시 처음 모습으로
             isIgnited = false; // [변경]
             isStartChecked = false; // [변경]
+            isFlashing = false; // 새로 추가
         }
 
         private void Update()
@@ -70,6 +75,11 @@ namespace PROJECT3D
             {
                 isStartChecked = true;
                 if (controller.Phase == BossPhase.Rage) isIgnited = true;
+            }
+            if (isFlashing && isIgnited == false) // 새로 추가 : 등장 연출 발광 중 (끝나면 다시 끈다)
+            {
+                UpdateFlash();
+                return;
             }
             if (isOn == false && isIgnited == false) return; // 아직 발악 전
 
@@ -125,6 +135,41 @@ namespace PROJECT3D
         {
             isIgnited = true;
         }
+
+        // ===== 새로 추가 : 등장 연출 발광 =====
+        // 잠깐 발악처럼 빛나고(빛 · 불티 · 몸 불꽃 · 눈빛) 다시 꺼진다. 실제 시간으로 돈다 (세계 시간이 멈춘 등장 연출 중에 부른다)
+        //  inTime 동안 오르고 → holdTime 유지 → outTime 동안 꺼진다
+        public void Flash(float inTime, float holdTime, float outTime)
+        {
+            if (isIgnited || bodyRenderer == null || glowMaterial == null) return; // 이미 발악이면 그대로
+            isFlashing = true;
+            flashTime = 0f;
+            flashIn = Mathf.Max(0.01f, inTime);
+            flashHold = Mathf.Max(0f, holdTime);
+            flashOut = Mathf.Max(0.01f, outTime);
+        }
+
+        private void UpdateFlash()
+        {
+            if (isOn == false) TurnOn();
+
+            flashTime += Time.unscaledDeltaTime;
+            if (flashTime < flashIn) glow = flashTime / flashIn;
+            else if (flashTime < flashIn + flashHold) glow = 1f;
+            else glow = 1f - (flashTime - flashIn - flashHold) / flashOut;
+
+            if (glow <= 0f && flashTime >= flashIn + flashHold)
+            {
+                isFlashing = false;
+                TurnOff();
+                return;
+            }
+
+            bodyRenderer.GetPropertyBlock(block, originalMaterials.Length);
+            block.SetFloat(GLOW, glow);
+            bodyRenderer.SetPropertyBlock(block, originalMaterials.Length);
+        }
+        // ===== 새로 추가 끝 =====
 
         // 원래 머티리얼로 되돌리고 불티를 끈다
         private void TurnOff()

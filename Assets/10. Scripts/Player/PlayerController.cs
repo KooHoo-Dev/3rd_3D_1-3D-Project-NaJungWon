@@ -43,6 +43,9 @@ namespace PROJECT3D
 
         #region UnityMethod
 
+        // 새로 추가 : 연출 중 조작 잠금 (보스 등장 연출). 켜져 있으면 이동 · 점프 · 카메라 · 스킬 입력을 받지 않는다 (밀려나는 건 그대로)
+        public static bool IsInputLocked { get; set; }
+
         private void OnEnable()
         {
             WorldClock.Instance.OnPauseChanged += HandlePauseChanged;
@@ -151,7 +154,7 @@ namespace PROJECT3D
 
         private void UpdateMovement()
         {
-            if (IsCasting || Status.CanMove == false || Player.Push.IsActive) // [변경] 기절 · 속박 · 밀리는 중에도 입력 없음 (점프도 막힘)
+            if (IsInputLocked || IsCasting || Status.CanMove == false || Player.Push.IsActive) // [변경] 기절 · 속박 · 밀리는 중에도 입력 없음 (점프도 막힘) · [변경] 연출 중 잠금
             {
                 movement.SetValue(Vector2.zero, Speed, cameraController.YawRotation);
                 return;
@@ -165,6 +168,7 @@ namespace PROJECT3D
 
         private void UpdateCameraRotate()
         {
+            if (IsInputLocked) return; // 새로 추가 : 연출 중에는 카메라를 돌리지 않는다
             Vector2 delta = SimpleInput.GetMouseDelta();
             if (delta.sqrMagnitude < 1) return;
             cameraController.SetMouseDelta(delta);
@@ -173,6 +177,13 @@ namespace PROJECT3D
         private void UpdateSkillInput()
         {
             if (IsCasting) return;
+
+            // 새로 추가 : 연출 중에는 스킬 입력 불가 (조준 중이었으면 취소)
+            if (IsInputLocked)
+            {
+                if (IsAiming) EndAim();
+                return;
+            }
 
             // 새로 추가 : 기절 중에는 스킬 입력 불가 (조준 중이었으면 쓰지 않고 취소)
             if (Status.CanAct == false)
@@ -298,7 +309,7 @@ namespace PROJECT3D
 
         private void HandlePauseChanged(bool isPaused)
         {
-            if (isPaused) UnlockCursor();
+            if (isPaused && IsInputLocked == false) UnlockCursor(); // [변경] 연출로 멈춘 거면 커서를 풀지 않는다
             else LockCursor();
         }
 

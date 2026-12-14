@@ -33,9 +33,8 @@ namespace PROJECT3D
         private void Update()
         {
             if (remainTime <= 0f) return;
-            if (WorldClock.Instance.IsPaused) return; // 일시정지 중에는 색도 멈춤
-
-            remainTime -= WorldClock.Instance.DeltaTime;
+            // [변경] 일시정지 중에도 끝까지 돌아온다 (게임 패배 / 승리로 세계가 멈추면 빨강 / 흰색으로 굳은 채 끝났다)
+            remainTime -= Time.unscaledDeltaTime;
             if (remainTime <= 0f)
             {
                 ClearColor();

@@ -1,3 +1,4 @@
+using System; // 새로 추가 : 보스 이벤트
 using UnityEngine;
 
 namespace PROJECT3D
@@ -17,6 +18,19 @@ namespace PROJECT3D
 
         [Header("보스 경직")]
         [SerializeField] [Range(0f, 1f)] private float staggerDamageRate = 0.05f; // 한 번에 최대 체력의 이 비율 이상 맞으면 경직 시도
+
+        // ===== 새로 추가 : UI용 (보스 체력 바 · 퀘스트 · 클리어) =====
+        [Header("UI")]
+        [SerializeField] private string displayName = "화산 드래곤"; // 보스 체력 바에 보이는 이름
+
+        public static event Action<Boss> OnBossHpChanged; // 체력이 바뀜 (피격 / 등장)
+        public static event Action<Boss> OnBossDied;      // 죽음 (보상 지급 직후. 게임 클리어)
+
+        public string DisplayName => displayName;
+        public float AirPhaseHpRate => airPhaseHpRate;   // 체력 바 눈금 (이륙)
+        public float RagePhaseHpRate => ragePhaseHpRate; // 체력 바 눈금 (발악)
+        public float HpRate => Unit.MaxHp > 0 ? (float)Stat.Hp / Unit.MaxHp : 0f; // 남은 체력 비율 (0~1)
+        // ===== 새로 추가 끝 =====
 
         private bool isAirPhaseStarted;  // 이륙을 시작했는지 (한 번만)
         private bool isRagePhaseStarted; // 포효를 시작했는지 (한 번만)
@@ -44,6 +58,7 @@ namespace PROJECT3D
             if (IsInvincible) return; // 무적 중에는 판정만 맞고 아무 일도 없다
 
             base.TakeDamage(combatEvent); // 데미지 (체력 잠금은 LimitDamage에서)
+            OnBossHpChanged?.Invoke(this); // 새로 추가 : 보스 체력 바
             if (Stat.IsDead) return;
 
             if (TryStartPhaseChange()) return; // 페이즈 전환이 시작됐으면 경직은 보지 않는다
@@ -75,6 +90,7 @@ namespace PROJECT3D
         protected override void Die(Player killer)
         {
             GiveDeathResult(killer);
+            OnBossDied?.Invoke(this); // 새로 추가 : 게임 클리어 · 보스 체력 바 숨기기
             Controller.StartDead();
         }
 

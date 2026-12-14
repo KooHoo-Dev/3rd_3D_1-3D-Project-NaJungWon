@@ -12,6 +12,7 @@ namespace PROJECT3D
         [SerializeField] private TMP_Text levelText;
         [SerializeField] private Image hpBar;       // Image Type = Filled
         [SerializeField] private TMP_Text hpText;
+        [SerializeField] private HealthBarTrail hpTrail; // 새로 추가 : 잔상 · 저체력 테두리 (없으면 예전처럼 바로 채움)
 
         [Header("아이콘 칸")]
         [SerializeField] private HudSlotUI passiveSlot;
@@ -35,13 +36,14 @@ namespace PROJECT3D
             // 체력
             int hp = player.Stat.Hp;
             int maxHp = player.Stat.unitStat.MaxHp;
-            if (maxHp > 0) hpBar.fillAmount = (float)hp / maxHp;
+            if (hpTrail != null) hpTrail.SetValue(hp, maxHp);          // [변경] 잔상 바가 메인 바까지 그린다
+            else if (maxHp > 0) hpBar.fillAmount = (float)hp / maxHp;
             hpText.SetText($"{hp} / {maxHp}");
 
             // 스킬 쿨타임
             for (int i = 0; i < skills.Length; i++)
             {
-                if (skills[i] != null) skillSlots[i].SetCooldown(skills[i].CooldownRemain);
+                if (skills[i] != null) skillSlots[i].SetCooldown(skills[i].CooldownRemain, skills[i].Cooldown); // [변경] 전체 시간도 넘겨서 원형 덮개 비율
             }
 
             // 새로 추가 : 조준점은 줌인(조준) 중에만

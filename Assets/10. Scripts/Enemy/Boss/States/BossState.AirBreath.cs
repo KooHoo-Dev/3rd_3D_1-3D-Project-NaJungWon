@@ -57,7 +57,7 @@ namespace PROJECT3D
 
         [Header("공격 (HitUnit)")]
         [SerializeField] private HitUnit breathPrefab;      // Hit_BossBreath (BossBreathHit)
-        [SerializeField] private float   damageRate = 0.6f; // [변경] 0.3 → 0.6 (너무 약했다) 판정 한 틱의 데미지 = 표의 Damage × 이 값
+        [SerializeField] private float   damageRate = 1.12f; // [변경] 0.3 → 1.12 (공격력 45 기준 한 틱 50. 한 번에 큰 피해 방지가 있어 연속으로는 안 맞는다) 판정 한 틱의 데미지 = 표의 Damage × 이 값
 
         private BossBreathHit breathHit;
         private Vector3 lineStart;     // 선 시작 (예고 순간 보스 아래 바닥)

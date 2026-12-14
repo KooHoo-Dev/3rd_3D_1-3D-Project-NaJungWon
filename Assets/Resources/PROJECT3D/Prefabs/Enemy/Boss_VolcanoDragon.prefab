@@ -2154,7 +2154,7 @@ MonoBehaviour:
   sweepCount: 2
   rageSweepCount: 3
   breathPrefab: {fileID: 1018945899521536243, guid: 0541dd0463ed7f94e97aa5ae9b9683af, type: 3}
-  damageRate: 0.6
+  damageRate: 1.12
 --- !u!1 &3913479669440770021
 GameObject:
   m_ObjectHideFlags: 0
@@ -4544,7 +4544,7 @@ MonoBehaviour:
   jawOpenAngle: -30
   jawOpenTime: 0.15
   breathPrefab: {fileID: 1018945899521536243, guid: 0541dd0463ed7f94e97aa5ae9b9683af, type: 3}
-  damageRate: 0.6
+  damageRate: 1.12
 --- !u!1 &8075839325775296962
 GameObject:
   m_ObjectHideFlags: 0

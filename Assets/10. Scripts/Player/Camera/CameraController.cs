@@ -33,6 +33,31 @@ namespace PROJECT3D
         [Header("흔들림 설정")]
         [SerializeField] private int shakeVibrato = 20; // 흔들리는 횟수 (클수록 잘게)
 
+        // ===== 새로 추가 : 마우스 감도 배율 (설정 창에서 바꾸고 PlayerPrefs에 저장) =====
+        //  마우스 1픽셀 = 감도(1) × 배율 도. 너무 민감하다는 피드백 → 기본 0.4
+        public const float SensitivityMin = 0.05f;
+        public const float SensitivityMax = 1f;
+        public const float SensitivityDefault = 0.4f;
+        private const string SensitivityKey = "MouseSensitivity";
+        private static float sensitivityScale = -1f; // -1 : 아직 안 읽음
+
+        public static float SensitivityScale
+        {
+            get
+            {
+                if (sensitivityScale < 0f) sensitivityScale = Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityKey, SensitivityDefault), SensitivityMin, SensitivityMax);
+                return sensitivityScale;
+            }
+        }
+
+        public static void SetSensitivityScale(float value)
+        {
+            sensitivityScale = Mathf.Clamp(value, SensitivityMin, SensitivityMax);
+            PlayerPrefs.SetFloat(SensitivityKey, sensitivityScale);
+            PlayerPrefs.Save();
+        }
+        // ===== 새로 추가 끝 =====
+
         // 외부 공개
         public static CameraController Main { get; private set; } // 새로 추가 : 내 카메라 (흔들림 요청용)
         public Quaternion YawRotation => Quaternion.Euler(0f, angleY, 0f); // 카메라 좌우 회전 (이동 방향 기준)
@@ -120,8 +145,8 @@ namespace PROJECT3D
 
         private void UpdateAngle()
         {
-            angleX -= mouseDelta.y * verticalSensitivity;
-            angleY += mouseDelta.x * horizontalSensitivity;
+            angleX -= mouseDelta.y * verticalSensitivity * SensitivityScale;   // [변경] 설정 창 배율 곱하기
+            angleY += mouseDelta.x * horizontalSensitivity * SensitivityScale; // [변경]
             angleX = Mathf.Clamp(angleX, pitchAngleMin, pitchAngleMax);
         }
 

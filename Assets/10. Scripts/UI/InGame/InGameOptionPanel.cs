@@ -1,4 +1,5 @@
 ﻿using Study.Utilities;
+using TMPro; // 새로 추가 : 감도 숫자
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -17,6 +18,17 @@ namespace PROJECT3D
         [SerializeField] private Button quitButton;               // 게임 종료
         [SerializeField] private AugmentSelectPanel selectPanel;  // 증강 선택창 (열려 있으면 설정창을 안 연다)
 
+        // ===== 새로 추가 : 설정 (마우스 감도). PROJECT3D → UI → 3. 일시정지 설정 만들기 로 만든다 =====
+        [Header("설정")]
+        [SerializeField] private Button settingsButton;        // 일시정지 창의 "설정" 버튼
+        [SerializeField] private GameObject settingsGroup;     // 설정 화면 (처음엔 꺼둠)
+        [SerializeField] private Slider sensitivitySlider;     // 마우스 감도
+        [SerializeField] private TMP_Text sensitivityText;     // 감도 숫자
+        [SerializeField] private Button backButton;            // 설정 → 일시정지 화면으로
+
+        private bool isSettingsOpen;
+        // ===== 새로 추가 끝 =====
+
         public bool IsOpen { get; private set; }
 
         #region UnityMethod
@@ -26,13 +38,25 @@ namespace PROJECT3D
             panel.SetActive(false);
             lobbyButton.onClick.AddListener(GoLobby);
             quitButton.onClick.AddListener(QuitGame);
+
+            // 새로 추가 : 설정
+            if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
+            if (backButton != null) backButton.onClick.AddListener(CloseSettings);
+            if (sensitivitySlider != null)
+            {
+                sensitivitySlider.minValue = CameraController.SensitivityMin;
+                sensitivitySlider.maxValue = CameraController.SensitivityMax;
+                sensitivitySlider.onValueChanged.AddListener(ChangeSensitivity);
+            }
+            if (settingsGroup != null) settingsGroup.SetActive(false);
         }
 
         private void Update()
         {
             if (SimpleInput.GetKeyDown(Key.Escape) == false) return;
 
-            if (IsOpen) Close();
+            if (isSettingsOpen) CloseSettings(); // 새로 추가 : 설정 화면이면 일시정지 화면으로만 돌아간다
+            else if (IsOpen) Close();
             else TryOpen();
         }
 
@@ -45,6 +69,7 @@ namespace PROJECT3D
             if (IsOpen == false) return;
 
             IsOpen = false;
+            CloseSettings(); // 새로 추가 : 다음에 열 때는 일시정지 화면부터
             panel.SetActive(false);
             WorldClock.Instance.Resume(); // 게임 재개 (커서도 다시 잠긴다)
         }
@@ -65,6 +90,46 @@ namespace PROJECT3D
             panel.SetActive(true);
             WorldClock.Instance.Pause(); // 일시정지 (커서가 풀린다)
         }
+
+        // ===== 새로 추가 : 설정 화면 =====
+        // 일시정지 버튼들(설정 · 로비로 · 게임 종료)을 숨기고 감도 화면을 보여 준다
+        private void OpenSettings()
+        {
+            if (settingsGroup == null) return;
+
+            isSettingsOpen = true;
+            SetMainButtons(false);
+            settingsGroup.SetActive(true);
+            if (sensitivitySlider != null) sensitivitySlider.SetValueWithoutNotify(CameraController.SensitivityScale);
+            RefreshSensitivityText(CameraController.SensitivityScale);
+        }
+
+        private void CloseSettings()
+        {
+            isSettingsOpen = false;
+            if (settingsGroup != null) settingsGroup.SetActive(false);
+            SetMainButtons(true);
+        }
+
+        private void SetMainButtons(bool isOn)
+        {
+            if (settingsButton != null) settingsButton.gameObject.SetActive(isOn);
+            lobbyButton.gameObject.SetActive(isOn);
+            quitButton.gameObject.SetActive(isOn);
+        }
+
+        // 슬라이더를 움직이는 즉시 저장 · 적용 (다음 판 · 다음 실행에도 유지)
+        private void ChangeSensitivity(float value)
+        {
+            CameraController.SetSensitivityScale(value);
+            RefreshSensitivityText(CameraController.SensitivityScale);
+        }
+
+        private void RefreshSensitivityText(float value)
+        {
+            if (sensitivityText != null) sensitivityText.SetText("{0:2}", value);
+        }
+        // ===== 새로 추가 끝 =====
 
         private void GoLobby()
         {

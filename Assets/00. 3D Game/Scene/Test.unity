@@ -3086,6 +3086,7 @@ GameObject:
   - component: {fileID: 293892331}
   - component: {fileID: 293892332}
   - component: {fileID: 293892333}
+  - component: {fileID: 293892334}
   m_Layer: 0
   m_Name: VolcanoDragon
   m_TagString: Untagged
@@ -3303,6 +3304,25 @@ MonoBehaviour:
   beamDirection: {x: -0.3, y: 0, z: 1}
   glowInTime: 2
   glowOutTime: 2
+--- !u!114 &293892334
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 293892329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1eb884389ad8bec4c8af0cee63d88a6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.BossRushWind
+  windPrefab: {fileID: 4953102109313211127, guid: cc3878d26b5dc544e8cfe3357fc4a421, type: 3}
+  fxScale: 1
+  offset: {x: 0, y: 0, z: 0}
+  rageColor: {r: 1, g: 0.35, b: 0.08, a: 0.9}
+  fireMaterial: {fileID: 2100000, guid: 05d22cefcd5e63c4d91e022818c92ace, type: 2}
+  turnSpeed: 12
+  minSpeed: 1
 --- !u!1 &293892365
 GameObject:
   m_ObjectHideFlags: 0
@@ -9667,6 +9687,7 @@ MonoBehaviour:
   sectorWarning: {fileID: 4189900606928561830, guid: ff7a607465d4c2a41945362288cfa429, type: 3}
   rageRange: 24
   rageAngle: 140
+  bandHeightRate: 1.5
   neckBones:
   - {fileID: 293639303}
   - {fileID: 293633267}
@@ -11998,9 +12019,13 @@ MonoBehaviour:
   fadeTime: 0.15
   takeOffTime: 0.5
   airTime: 1.2
+  maxAirTime: 2.5
   jumpSpeed: 20
   jumpHeight: 8
-  maxJumpHeight: 20
+  heightPerMeter: 0.5
+  fallSpeedRate: 3
+  fallRatePerMeter: 0.15
+  maxFallSpeedRate: 5
   landingAnimAt: 0.6
   landingAnimSpeed: 3
   landRestTime: 1

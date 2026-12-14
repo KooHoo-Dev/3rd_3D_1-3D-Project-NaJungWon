@@ -111,6 +111,7 @@ namespace PROJECT3D
             Controller.PatternMoveSpeed = speed; // [변경] dashSpeed → speed (발악 배율) 바닥 높이도 돌진 속도에 맞춰 따라간다 (안 하면 걷기 속도 기준이라 내리막에서 허공에 뜬다)
             await Controller.PlayAnimAsync(RUN, fadeTime, token);
             dashHit = Controller.SpawnHit(dashHitPrefab, body.position, direction, dashDamageRate) as SummonHit;
+            if (RushWind != null) RushWind.Play(IsRage); // 새로 추가 : 몸 중심에서 바람이 뒤로 스친다 (발악 = 화염 폭풍)
             if (dashHit != null) dashHit.SetDuration(length / Mathf.Max(speed, 0.01f)); // [변경] dashSpeed → speed
             if (dashHit != null && IsRage) // 새로 추가 : 발악 페이즈면 지나가는 바닥이 보스를 따라 타오른다 (화염구처럼 시간이 지나면 사라짐)
                 dashBurnScar = BossBurnScar.SpawnLine(dashHit.BurnScarPrefab, body.position, direction, length, dashHit.HitRadius * 2f, length / Mathf.Max(speed, 0.01f));
@@ -151,6 +152,7 @@ namespace PROJECT3D
 
         private void EndDashHit()
         {
+            if (RushWind != null) RushWind.Stop(); // 새로 추가 : 멈추면(끝 · 막힘 · 끊김) 바람도 멈춘다
             if (dashHit != null) dashHit.Finish(); // 남은 이펙트는 멈춘 자리에서 마저 재생 후 풀로
             dashHit = null;
             if (dashBurnScar != null) dashBurnScar.StopSpread(); // 새로 추가 : 불이 보스가 멈춘 자리까지만 (끝까지 달렸으면 그대로)

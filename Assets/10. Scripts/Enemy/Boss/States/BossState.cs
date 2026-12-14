@@ -45,6 +45,10 @@ namespace PROJECT3D
         [SerializeField] private float blockedWeightRate = 1f; // 보스가 막혀서 못 다가갈 때(좁은 골목 등) weight에 곱하는 값 (브레스 · 화염구는 크게, 근접은 0)
 
         public bool CanUse(BossPhase phase) => phases.Contains(phase);
+
+        // 새로 추가 : 돌진 · 점프 내려찍기 공용 바람 이펙트 (보스에 BossRushWind가 없으면 null)
+        private BossRushWind rushWind;
+        protected BossRushWind RushWind => rushWind != null ? rushWind : (rushWind = Controller.GetComponent<BossRushWind>());
         public float BlockedWeightRate => blockedWeightRate; // 새로 추가
 
         // 지금 거리에서 뽑힐 비중

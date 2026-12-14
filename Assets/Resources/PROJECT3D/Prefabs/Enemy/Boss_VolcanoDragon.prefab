@@ -1528,6 +1528,7 @@ MonoBehaviour:
   ragePhaseHpRate: 0.2
   staggerDamageRate: 0.05
   displayName: "\uD654\uC0B0 \uB4DC\uB798\uACE4"
+  targetFightTime: 120
 --- !u!114 &6937383387006557176
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1665,12 +1666,10 @@ MonoBehaviour:
   riseShakeStrength: 0.15
   roarFadeTime: 0.2
   pushTiming: 0.25
-  glowInTime: 0.4
-  glowHoldTime: 1.5
-  glowOutTime: 1.2
   pushHitPrefab: {fileID: 6510993935243030469, guid: 130a24a2e755e3a45902ee7a473b1657, type: 3}
   pushShakeDuration: 0.6
   pushShakeStrength: 0.5
+  unlockDelay: 0.1
 --- !u!1 &3082458181721214917
 GameObject:
   m_ObjectHideFlags: 0
@@ -2155,7 +2154,7 @@ MonoBehaviour:
   sweepCount: 2
   rageSweepCount: 3
   breathPrefab: {fileID: 1018945899521536243, guid: 0541dd0463ed7f94e97aa5ae9b9683af, type: 3}
-  damageRate: 0.3
+  damageRate: 0.6
 --- !u!1 &3913479669440770021
 GameObject:
   m_ObjectHideFlags: 0
@@ -4545,7 +4544,7 @@ MonoBehaviour:
   jawOpenAngle: -30
   jawOpenTime: 0.15
   breathPrefab: {fileID: 1018945899521536243, guid: 0541dd0463ed7f94e97aa5ae9b9683af, type: 3}
-  damageRate: 0.3
+  damageRate: 0.6
 --- !u!1 &8075839325775296962
 GameObject:
   m_ObjectHideFlags: 0
@@ -4635,13 +4634,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8203188045610315529}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.0000000038647365, y: 0.99944615, z: 0.033277985, w: -0.000000116070616}
-  m_LocalPosition: {x: 0, y: 1.5, z: 9}
+  m_LocalRotation: {x: 0.09885776, y: 0.8884063, z: -0.2272989, w: 0.38638932}
+  m_LocalPosition: {x: -8.55, y: 8.5, z: 7.97}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5874620951555609299}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 28.703, y: 132.989, z: 11.735}
 --- !u!114 &882524251613380744
 MonoBehaviour:
   m_ObjectHideFlags: 0

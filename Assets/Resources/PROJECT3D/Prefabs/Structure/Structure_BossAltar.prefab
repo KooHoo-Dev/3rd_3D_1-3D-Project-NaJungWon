@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c7cd1e47d3ead34ca7704c52ced67a9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.BossAltarStructure
-  interactRange: 6
+  interactRange: 9
   drawRangeGizmo: 1
   interactMode: 0
   interactTime: 1.5
@@ -53,9 +53,6 @@ MonoBehaviour:
   riseDuration: 2
   sinkDuration: 0.8
   bossEnemyId: 30
-  bossCount: 1
-  spawnMinDistance: 4
-  spawnMaxDistance: 7
   bossHpGrowthPerMinute: 0.4
   bossDamageGrowthPerMinute: 0.3
 --- !u!1001 &7723445706114128893

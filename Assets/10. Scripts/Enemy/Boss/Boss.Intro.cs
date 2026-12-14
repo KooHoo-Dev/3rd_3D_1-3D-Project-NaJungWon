@@ -13,7 +13,7 @@ namespace PROJECT3D
     //  2. 보스가 땅속에서 천천히 올라온다 (보스만 실제 시간으로 움직인다)
     //  3. 포효 ([변경] 몸에 불붙는 발광은 빼고 발악 포효에서만 쓴다)
     //  4. 포효가 터지는 순간 세계 시간 재개 + 주변 플레이어 밀어내기 (페이즈 전환과 같은 Hit_BossPush 판정)
-    //  5. 카메라가 플레이어로 돌아오면 조작 잠금 해제 → 보스 행동 시작
+    //  5. [변경] 넉백이 시작되면 바로 조작 잠금 해제 → 카메라가 플레이어로 돌아오면 보스 행동 시작
     //  - 카메라 위치 · 화각은 보스 프리팹의 IntroCamera 자식(CinemachineCamera)에서 직접 조정한다 (보스 기준으로 따라다닌다)
     //  - 보스(BossController가 있는 오브젝트)에 붙인다. BossAltarStructure가 소환 직후 Play를 부른다
     [RequireComponent(typeof(BossController))]
@@ -40,6 +40,7 @@ namespace PROJECT3D
         [SerializeField] private HitUnit pushHitPrefab;          // Hit_BossPush (페이즈 전환과 같은 판정, 데미지 0)
         [SerializeField] private float pushShakeDuration = 0.6f;
         [SerializeField] private float pushShakeStrength = 0.5f;
+        [SerializeField] private float unlockDelay = 0.1f; // 새로 추가 : 밀어내기 후 이만큼(실제 시간) 뒤 조작 해제. 밀리는 동안은 PlayerController가 알아서 이동을 막는다
 
         public static event Action<BossIntro> OnStarted;  // 연출 시작 (UI 숨기기 등)
         public static event Action<BossIntro> OnFinished; // 연출 끝 (게임 진행)
@@ -122,8 +123,14 @@ namespace PROJECT3D
                 if (CameraController.Main != null) CameraController.Main.Shake(pushShakeDuration, pushShakeStrength);
                 StartCamera(blendOutTime, -1);
 
-                // 5. 카메라가 다 돌아올 때까지 (포효도 마저)
-                await UniTask.Delay(TimeSpan.FromSeconds(blendOutTime), DelayType.UnscaledDeltaTime, PlayerLoopTiming.Update, token);
+                // 새로 추가 : 넉백이 시작되면 바로 조작 해제 (카메라 복귀 · 포효를 기다리지 않는다)
+                //  밀어내기 판정이 다음 프레임에 들어가서 잠깐 기다린 뒤 푼다. 밀려나는 중에는 Player.Push.IsActive로 이동이 막혀 있다
+                await UniTask.Delay(TimeSpan.FromSeconds(unlockDelay), DelayType.UnscaledDeltaTime, PlayerLoopTiming.Update, token);
+                PlayerController.IsInputLocked = false;
+
+                // 5. 카메라가 다 돌아올 때까지 (포효도 마저) // [변경] 조작은 이미 풀려 있다
+                float restTime = Mathf.Max(0f, blendOutTime - unlockDelay); // [변경] 위에서 기다린 만큼 빼기
+                await UniTask.Delay(TimeSpan.FromSeconds(restTime), DelayType.UnscaledDeltaTime, PlayerLoopTiming.Update, token);
                 await controller.WaitAnimAsync(ROAR, 1f, token);
             }
             catch (OperationCanceledException)

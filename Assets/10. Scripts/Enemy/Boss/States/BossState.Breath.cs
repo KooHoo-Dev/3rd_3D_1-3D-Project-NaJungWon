@@ -39,7 +39,7 @@ namespace PROJECT3D
 
         [Header("공격 (HitUnit)")]
         [SerializeField] private HitUnit breathPrefab;      // Hit_BossBreath (BossBreathHit)
-        [SerializeField] private float   damageRate = 0.3f; // 판정 한 틱의 데미지 = 표의 Damage × 이 값
+        [SerializeField] private float   damageRate = 0.6f; // [변경] 0.3 → 0.6 (너무 약했다) 판정 한 틱의 데미지 = 표의 Damage × 이 값
 
         // 새로 추가 : 플레이어가 브레스 반경(range) 안에 있을 때만 후보에 든다 (밖이면 닿지도 않는 브레스를 쏘지 않게)
         public override bool CanPick() => Controller.Target != null && Controller.GetTargetDistance() <= Range; // [변경] range → Range (발악 때 넓어짐)

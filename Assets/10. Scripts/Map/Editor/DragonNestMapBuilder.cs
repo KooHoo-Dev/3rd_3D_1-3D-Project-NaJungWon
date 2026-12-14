@@ -22,7 +22,7 @@ namespace PROJECT3D
     //  - 메쉬 / 머티리얼 / 셰이더(URP 패스 없음 포함)에 문제가 있는 에셋은 건너뛰고 로그로 알려준다
     //  - 크기는 높이와 최대 가로를 같이 정한다 (높이만 맞추면 넓적한 메쉬가 수십 m로 커진다)
     //  - 좌표는 MapGrid 기준 (0,0,0), 200x200, 칸 1m. 같은 시드면 항상 같은 맵
-    public static class DragonNestMapBuilder
+    public static partial class DragonNestMapBuilder // [변경] partial : 보스 제단 맞추기 메뉴를 DragonNestMapBuilder.BossAltar.cs로 나눔
     {
         #region 설정값
 
@@ -74,7 +74,7 @@ namespace PROJECT3D
         private const float LairGateHalfAngle = 12f;
         private const float LairClear = 27f;       // 흩뿌리기가 둥지 중심에서 이만큼은 비운다
         // [변경] 2단 제단(높이 함수) 삭제 → 가운데 돌 제단 하나 (몹도 오르는 높이)
-        private const float AltarSize = 7f;
+        private const float AltarSize = 14f; // [변경] 7 → 14m (보스 제단 Ritual 오각형이 다 올라가게. 메뉴 '4. 둥지 제단을 보스 제단 크기로'는 Ritual을 재서 맞춘다)
         private const float AltarHeight = 0.9f;
         private const float OneSidedLimit = 0.15f; // 메쉬 면 방향 합이 이 비율을 넘으면 "한쪽 면만 있는 메쉬"
         // ===== 새로 추가 : 열린 메쉬 / 콜라이더 모양 기준 =====

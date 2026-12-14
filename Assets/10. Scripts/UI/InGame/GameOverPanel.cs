@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using System; // 새로 추가 : 정산 글자 함수
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,7 @@ namespace PROJECT3D
         [SerializeField] private TMP_Text goldText;         // 획득 골드
         [SerializeField] private TMP_Text surviveTimeText;  // 생존 시간
         [SerializeField] private Button lobbyButton;        // 로비로 나가기
+        [SerializeField] private ResultTally tally;         // 새로 추가 : 정산 연출 (없으면 예전처럼 바로 표시)
 
         #region UnityMethod
 
@@ -28,6 +30,24 @@ namespace PROJECT3D
 
         public void Open(int killCount, int gold, float surviveTime)
         {
+            // ===== 새로 추가 : 정산 연출 (배너 → 패널 → 줄 하나씩 → 숫자 카운트 → 확정 맥동 → 버튼) =====
+            if (tally != null)
+            {
+                panel.SetActive(true);
+                tally.Play(new Func<float, string>[]
+                {
+                    rate => ResultTally.Mono(Mathf.RoundToInt(killCount * rate).ToString("N0")),
+                    rate => ResultTally.Mono(Mathf.RoundToInt(gold * rate).ToString("N0")),
+                    rate =>
+                    {
+                        int total = Mathf.RoundToInt(surviveTime * rate);
+                        return ResultTally.Mono($"{total / 60:00}:{total % 60:00}");
+                    },
+                });
+                return;
+            }
+            // ===== 새로 추가 끝 =====
+
             killCountText.SetText(killCount.ToString());
             goldText.SetText(gold.ToString());
 

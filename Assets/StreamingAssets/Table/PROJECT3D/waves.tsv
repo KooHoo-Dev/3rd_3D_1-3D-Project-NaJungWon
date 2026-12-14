@@ -1,3 +1,6 @@
 ID	SpawnTimer	EnemyID	Count	WeaponChest
-0	00	02	20	0
-0	10	01	05	0
+0	5	00	15	0
+1	60	00	25	0
+2	120	02	10	0
+3	180	01	8	0
+4	270	02	20	0

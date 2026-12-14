@@ -37,6 +37,11 @@ namespace PROJECT3D
 
         public bool IsInvincible { get; set; } // 무적 (페이즈 전환 상태가 켜고 끈다)
 
+        // 새로 추가 : 보스전 시간 기록 (밸런스 조절용 로그). 등장 연출 중에는 세계 시간이 멈춰서 연출 시간은 빠진다
+        [Header("밸런스 확인")]
+        [SerializeField] private float targetFightTime = 120f; // 목표 보스전 시간(초). 로그에 권장 체력을 같이 찍는다
+        private float fightStartTime; // 소환된 게임 시간
+
         private BossController BossController => Controller as BossController;
 
         #region UnityMethod
@@ -47,6 +52,7 @@ namespace PROJECT3D
             isAirPhaseStarted = false;
             isRagePhaseStarted = false;
             IsInvincible = false;
+            if (WorldClock.Instance != null) fightStartTime = WorldClock.Instance.ElapsedTime; // 새로 추가
         }
 
         #endregion
@@ -90,6 +96,7 @@ namespace PROJECT3D
         protected override void Die(Player killer)
         {
             GiveDeathResult(killer);
+            LogFightTime("처치"); // 새로 추가 : 밸런스 확인용
             OnBossDied?.Invoke(this); // 새로 추가 : 게임 클리어 · 보스 체력 바 숨기기
             Controller.StartDead();
         }
@@ -114,6 +121,7 @@ namespace PROJECT3D
             if (isAirPhaseStarted == false && Stat.Hp <= Mathf.CeilToInt(Unit.MaxHp * airPhaseHpRate))
             {
                 isAirPhaseStarted = true;
+                LogFightTime("이륙(50%)"); // 새로 추가
                 IsInvincible = true; // 새로 추가 : 예약 순간부터 무적 (전환 상태가 끝날 때 꺼진다)
                 BossController.RequestPhaseChange(typeof(BossTakeOffState)); // [변경] ForceChange → 예약
                 return true;
@@ -122,6 +130,7 @@ namespace PROJECT3D
             if (isRagePhaseStarted == false && Stat.Hp <= Mathf.CeilToInt(Unit.MaxHp * ragePhaseHpRate))
             {
                 isRagePhaseStarted = true;
+                LogFightTime("발악(20%)"); // 새로 추가
                 IsInvincible = true; // 새로 추가
                 BossController.RequestPhaseChange(typeof(BossRageRoarState)); // [변경] ForceChange → 예약
                 return true;
@@ -129,6 +138,27 @@ namespace PROJECT3D
 
             return false;
         }
+
+        // ===== 새로 추가 : 보스전 시간 로그 =====
+        //  처치 때는 "표 체력 × 목표 시간 / 걸린 시간" = 목표 시간에 맞는 표 체력을 같이 찍는다
+        //  (enemies.tsv MaxHp에 그대로 넣으면 된다. 제단 강화 배수는 빼고 계산)
+        private void LogFightTime(string label)
+        {
+            if (WorldClock.Instance == null) return;
+
+            float time = WorldClock.Instance.ElapsedTime - fightStartTime;
+            if (label != "처치" || time <= 0f)
+            {
+                Debug.Log($"[Boss] {label} : 소환 후 {time:0.0}초");
+                return;
+            }
+
+            float hpRate = BossAltarStructure.SummonedHpRate > 0f ? BossAltarStructure.SummonedHpRate : 1f;
+            int tableHp = Mathf.RoundToInt(Unit.MaxHp / hpRate);
+            int suggestHp = Mathf.RoundToInt(tableHp * targetFightTime / time / 100f) * 100;
+            Debug.Log($"[Boss] {label} : 소환 후 {time:0.0}초 (목표 {targetFightTime:0}초) → 표 체력 {tableHp} 기준 권장 MaxHp ≈ {suggestHp}");
+        }
+        // ===== 새로 추가 끝 =====
 
         #endregion
     }

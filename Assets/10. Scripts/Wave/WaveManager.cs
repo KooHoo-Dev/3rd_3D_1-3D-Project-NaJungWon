@@ -21,6 +21,15 @@ namespace PROJECT3D
         [SerializeField] private float hpGrowthPerMinute     = 0.2f;  // 1분마다 체력 x1.2 (5분 약 2.5배, 10분 약 6.2배)
         [SerializeField] private float damageGrowthPerMinute = 0.15f; // 1분마다 공격력 x1.15 (10분이면 약 4배)
 
+        // ===== 새로 추가 : 보스전 중 몹 줄이기 (보스에 집중할 여유. 아예 없애지는 않는다) =====
+        [Header("보스전 소환 설정 (제단 작동 ~ 보스 사망)")]
+        [SerializeField] [Range(0f, 1f)] private float bossFightAliveRate    = 0.3f; // 상시 소환 MaxAlive / MinAlive × 이 값 (180 → 54)
+        [SerializeField] private float                 bossFightIntervalRate = 2.5f; // 상시 소환 주기 × 이 값 (1초 → 2.5초)
+        [SerializeField] private bool                  stopWavesInBossFight  = true; // 이벤트 소환(waves.tsv)은 보스전 동안 건너뛴다
+
+        public bool IsBossFight { get; private set; } // 보스전 중인지
+        // ===== 새로 추가 끝 =====
+
         [Header("스폰 위치 설정")]
         [SerializeField] private float minSpawnDistance     = 8f;   // 이벤트 소환 : 플레이어와의 최소거리
         [SerializeField] private float maxSpawnDistance     = 30f;  // 이벤트 소환 : 플레이어와의 최대거리
@@ -50,6 +59,20 @@ namespace PROJECT3D
         private List<float>   recentSpawnTimes     = new List<float>();   // 각 자리를 소환한 시각 (elapsed 기준)
 
         #region UnityMethod
+
+        // ===== 새로 추가 : 보스전 시작 / 끝 알림 받기 =====
+        private void OnEnable()
+        {
+            BossAltarStructure.OnActivated += HandleBossSummoned;
+            Boss.OnBossDied += HandleBossDied;
+        }
+
+        private void OnDisable()
+        {
+            BossAltarStructure.OnActivated -= HandleBossSummoned;
+            Boss.OnBossDied -= HandleBossDied;
+        }
+        // ===== 새로 추가 끝 =====
 
         private void Update()
         {
@@ -103,6 +126,7 @@ namespace PROJECT3D
             recentSpawnTimes.Clear();
             for (int i = 0; i < ruleTimers.Length; i++) ruleTimers[i] = 0f; // 시작하자마자 첫 소환
             IsWaveActive = true;
+            IsBossFight = false; // 새로 추가
         }
 
         // 새로 추가 : 지정한 자리 주변에 소환 (보스 제단 등)
@@ -153,6 +177,13 @@ namespace PROJECT3D
                 WaveDef def = waveDefs[nextWaveIndex];
                 if (elapsed <= def.SpawnTimer) return;
 
+                // 새로 추가 : 보스전 중에는 떼거리 소환을 건너뛴다 (시간이 지난 줄은 버림)
+                if (IsBossFight && stopWavesInBossFight)
+                {
+                    nextWaveIndex++;
+                    continue;
+                }
+
                 // [변경] 플레이어 주변 + 무기상자 여부 (중간보스 줄만 의미 있음)
                 bool weaponChest = def.WeaponChest && def.EnemyDef != null && def.EnemyDef.EnemyGrade == EnemyGrade.MiniBoss;
                 SpawnEnemies(def.EnemyDef, def.Count, LocalPlayer.Instance.transform.position, minSpawnDistance, maxSpawnDistance, weaponChest); // 이벤트 소환 거리
@@ -172,16 +203,39 @@ namespace PROJECT3D
                 SpawnRuleDef rule = spawnRules[i];
                 if (elapsed < rule.StartTime || elapsed >= rule.EndTime) continue; // 이 규칙의 구간이 아님
 
-                ruleTimers[i] -= deltaTime;
-                if (rule.MaxAlive > 0 && EnemyRegistry.AliveCount >= rule.MaxAlive) continue; // 이 시간대 상시 최대 몹 수에 닿으면 대기 (줄어들면 바로 소환)
+                // 새로 추가 : 보스전이면 몹 수 · 주기를 줄인다 (보스도 AliveCount에 들어가지만 1마리라 무시)
+                float aliveRate = IsBossFight ? bossFightAliveRate : 1f;
+                float intervalRate = IsBossFight ? bossFightIntervalRate : 1f;
+                int maxAlive = Mathf.RoundToInt(rule.MaxAlive * aliveRate);
+                int minAlive = Mathf.RoundToInt(rule.MinAlive * aliveRate);
 
-                bool isTooFew = EnemyRegistry.AliveCount < rule.MinAlive; // 맵에 몹이 너무 적으면 주기를 안 기다리고 소환
+                ruleTimers[i] -= deltaTime;
+                if (rule.MaxAlive > 0 && EnemyRegistry.AliveCount >= maxAlive) continue; // [변경] 이 시간대 상시 최대 몹 수에 닿으면 대기 (줄어들면 바로 소환)
+
+                bool isTooFew = EnemyRegistry.AliveCount < minAlive; // [변경] 맵에 몹이 너무 적으면 주기를 안 기다리고 소환
                 if (ruleTimers[i] > 0f && isTooFew == false) continue;
 
-                ruleTimers[i] = rule.Interval;
+                ruleTimers[i] = rule.Interval * intervalRate; // [변경]
                 SpawnEnemies(rule.EnemyDef, rule.Count, LocalPlayer.Instance.transform.position, ruleMinSpawnDistance, ruleMaxSpawnDistance, false); // [변경] 상시 소환은 멀리, 무기상자 없음
             }
         }
+
+        #endregion
+
+        #region 보스전
+
+        // ===== 새로 추가 : 제단 작동 = 보스전 시작, 보스 사망 = 끝 =====
+        private void HandleBossSummoned(BossAltarStructure altar)
+        {
+            IsBossFight = true;
+            Debug.Log("[WaveManager] 보스전 시작 : 상시 소환 줄임, 이벤트 소환 멈춤");
+        }
+
+        private void HandleBossDied(Boss boss)
+        {
+            IsBossFight = false;
+        }
+        // ===== 새로 추가 끝 =====
 
         #endregion
 

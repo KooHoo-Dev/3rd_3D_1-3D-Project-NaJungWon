@@ -44,4 +44,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c461ed12cb994917a4563573c3b2b29e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PROJECT3D.KillHealPassive
-  healPerKill: 10
+  killsToHeal: 10
+  healRate: 0.06

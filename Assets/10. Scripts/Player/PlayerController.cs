@@ -29,6 +29,7 @@ namespace PROJECT3D
         public float     Speed      => PlayerStat.Speed;     // 이동 속도
         public UnitSkill UnitESkill => eSkill;               // E 스킬 (HUD 쿨타임 표시용)
         public UnitSkill UnitQSkill => qSkill;               // Q 스킬 (HUD 쿨타임 표시용)
+        public PassiveSkill Passive { get; private set; }    // 새로 추가 : 패시브 (HUD 쿨타임 표시용)
         public bool      IsAiming   => aimingSkill != null;  // 조준 중인지 (조준점 UI(PlayerInfoUI)가 확인)
 
         // 내부 설정 : 스킬 / 조준
@@ -118,6 +119,7 @@ namespace PROJECT3D
             {
                 PassiveSkill passive = Instantiate(def.PassiveSkill.Passive, SkillPivot);
                 passive.Init(player, def.PassiveSkill);
+                Passive = passive; // 새로 추가
             }
 
             LockCursor();

@@ -93,7 +93,7 @@ namespace PROJECT3D
         // [변경] RefreshGold → Refresh : 골드 + 플레이어 칸 다시 그리기
         private void Refresh()
         {
-            goldText.SetText($"골드: {GameSession.Instance.Data.Gold}");
+            goldText.SetText(GameSession.Instance.Data.Gold.ToString("N0"));
 
             // ===== 새로 추가 : 플레이어 칸 =====
             for (int i = 0; i < partySlots.Length; i++)

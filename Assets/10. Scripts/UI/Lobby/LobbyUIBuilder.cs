@@ -10,27 +10,29 @@ using UnityEngine.InputSystem.UI;
 
 namespace PROJECT3D
 {
-    // 로비 화면 임시 GUI를 코드로 만드는 에디터 툴 (BS Project 로비 배치)
+    // 로비 화면 GUI를 코드로 만드는 에디터 툴 (나무 게시판에 양피지 의뢰서가 꽂힌 모양)
     // 빈 GameObject에 붙이고 컴포넌트 우클릭 → 1. Build UI
     // 화면을 만든 뒤 LobbyManager / 패널 / 칸 스크립트를 붙이고 참조까지 연결한다
     public class LobbyUIBuilder : MonoBehaviour
     {
-        [SerializeField] private TMP_FontAsset font; // 한글 폰트 (비워두면 TMP 기본 폰트)
+        [SerializeField] private TMP_FontAsset font; // 한글 폰트 (비워두면 FontPath에서 찾는다)
 
 #if UNITY_EDITOR
         private const string RootName = "Lobby UI";
         private const int PartySlotCount = 4;
         private static readonly Vector2 ReferenceResolution = new Vector2(1920, 1080);
 
-        private static readonly Color BackgroundColor = new Color(0.10f, 0.09f, 0.08f);
-        private static readonly Color FrameColor = new Color(0.16f, 0.14f, 0.12f);
-        private static readonly Color PanelColor = new Color(0.20f, 0.17f, 0.15f, 0.98f);
-        private static readonly Color SlotColor = new Color(0.03f, 0.03f, 0.03f);
-        private static readonly Color OutlineColor = new Color(0.55f, 0.45f, 0.35f);
-        private static readonly Color ButtonColor = new Color(0.30f, 0.26f, 0.22f);
-        private static readonly Color TextColor = new Color(0.93f, 0.89f, 0.80f);
-        private static readonly Color GoldColor = new Color(1f, 0.85f, 0.35f);
-        private static readonly Color SelectedColor = new Color(1f, 0.80f, 0.25f);
+        private const string FontPath = "Assets/99. External Assets/Font/Noto_Serif_KR/NotoSerifKR-Bold SDF.asset";
+        private const string SpriteFolder = "Assets/00. 3D Game/UI/Lobby/";
+        private const float SpriteScale = 0.5f; // 이미지는 화면에 보이는 크기의 2배로 만들어 두었다 (배경 · 게시판만 1배)
+
+        private static readonly Color InkColor = new Color(0.17f, 0.11f, 0.08f);            // 양피지 위 글자
+        private static readonly Color FadedInkColor = new Color(0.38f, 0.27f, 0.20f);       // 작은 이름표 글자
+        private static readonly Color CostColor = new Color(0.55f, 0.28f, 0.02f);           // 비용
+        private static readonly Color DimColor = new Color(0f, 0f, 0f, 0.6f);
+        private static readonly Color NoticeColor = new Color(0.90f, 0.88f, 0.85f);         // 평소 양피지 (조금 어둡게)
+        private static readonly Color NoticePressedColor = new Color(0.68f, 0.62f, 0.55f);
+        private static readonly Color NoticeDisabledColor = new Color(0.62f, 0.58f, 0.53f); // 못 사는 상점 칸
 
         // 만든 것들을 연결 단계에서 쓰기 위해 잠깐 들고 있는다
         private TMP_Text goldText;
@@ -55,10 +57,12 @@ namespace PROJECT3D
                 return;
             }
 
+            FindFontIfEmpty();
             CreateEventSystemIfMissing();
 
             Transform canvas = CreateCanvas();
             CreateBackground(canvas);
+            CreateSign(canvas);
             CreateGold(canvas);
             CreatePartySlots(canvas);
             CreateBottomButtons(canvas);
@@ -108,100 +112,79 @@ namespace PROJECT3D
             CanvasScaler scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = ReferenceResolution;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // 어떤 비율에서도 1920x1080 안의 내용은 잘리지 않는다
 
             go.AddComponent<GraphicRaycaster>();
             return go.transform;
         }
 
+        // 나무 벽. 화면 비율이 달라도 꽉 채우고 넘치는 부분은 잘린다
         private void CreateBackground(Transform canvas)
         {
-            GameObject bg = NewUI("Background", canvas);
-            bg.AddComponent<Image>().color = BackgroundColor;
-            Stretch(bg.GetComponent<RectTransform>(), 0f);
-
-            // 안쪽 테두리 판
-            GameObject frame = NewUI("Frame", bg.transform);
-            frame.AddComponent<Image>().color = FrameColor;
-            frame.AddComponent<Outline>().effectColor = OutlineColor;
-            Stretch(frame.GetComponent<RectTransform>(), 30f);
+            Image image = NewImage("Background", canvas, "Lobby_Background", 1f);
+            AspectRatioFitter fitter = image.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = 16f / 9f;
         }
 
-        // 우측 상단 골드
+        // 위쪽에 매달린 간판
+        private void CreateSign(Transform canvas)
+        {
+            Image image = NewImage("Sign", canvas, "Lobby_Sign");
+            Place(image.rectTransform, new Vector2(0.5f, 1f), Vector2.zero);
+        }
+
+        // 우측 상단 골드 (동전은 이미지에 그려져 있다)
         private void CreateGold(Transform canvas)
         {
-            goldText = NewText("GoldText", canvas, "골드: 0", 44, TextAlignmentOptions.Right);
-            goldText.color = GoldColor;
-            RectTransform rect = goldText.rectTransform;
-            rect.anchorMin = new Vector2(1f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = new Vector2(-80f, -60f);
-            rect.sizeDelta = new Vector2(500f, 70f);
+            Image note = NewImage("GoldNote", canvas, "UI_Note_Gold");
+            Place(note.rectTransform, new Vector2(1f, 1f), new Vector2(-62f, -34f));
+
+            goldText = NewText("GoldText", note.transform, "0", 34, TextAlignmentOptions.Center);
+            SetBox(goldText.rectTransform, new Vector2(28f, -2f), new Vector2(200f, 50f));
         }
 
-        // 가운데 플레이어 칸 4개
+        // 가운데 게시판에 용병 포스터 4장
         private void CreatePartySlots(Transform canvas)
         {
-            GameObject group = NewUI("PartySlots", canvas);
-            RectTransform rect = group.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, 50f);
-            rect.sizeDelta = new Vector2(1600f, 600f);
+            Image board = NewImage("PartySlots", canvas, "Lobby_Board", 1f);
+            board.rectTransform.anchoredPosition = new Vector2(0f, 6f);
 
-            HorizontalLayoutGroup layout = group.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 80f;
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = true;
-
+            float[] angles = { 1.2f, -1f, 0.8f, -1.4f };
             partySlots = new PartySlotUI[PartySlotCount];
             for (int i = 0; i < PartySlotCount; i++)
             {
-                partySlots[i] = CreatePartySlot(group.transform, i);
+                partySlots[i] = CreatePartySlot(board.transform, i);
+                RectTransform rect = partySlots[i].GetComponent<RectTransform>();
+                rect.anchoredPosition = new Vector2(-573f + i * 382f, 4f);
+                rect.localEulerAngles = new Vector3(0f, 0f, angles[i % angles.Length]);
             }
         }
 
         private PartySlotUI CreatePartySlot(Transform parent, int index)
         {
-            GameObject slot = NewUI($"PartySlot_{index}", parent);
-            Image bg = slot.AddComponent<Image>();
-            bg.color = SlotColor;
-            slot.AddComponent<Outline>().effectColor = OutlineColor;
-            Button button = slot.AddComponent<Button>();
-            button.targetGraphic = bg;
+            Button button = NewNoticeButton($"PartySlot_{index}", parent, $"UI_Poster_{index}");
+            GameObject slot = button.gameObject;
 
-            // 빈 칸 : +
-            GameObject emptyRoot = NewUI("EmptyRoot", slot.transform);
-            Stretch(emptyRoot.GetComponent<RectTransform>(), 0f);
-            TMP_Text plus = NewText("PlusText", emptyRoot.transform, "+", 140, TextAlignmentOptions.Center);
-            plus.color = new Color(0.5f, 0.5f, 0.5f);
-            Stretch(plus.rectTransform, 0f);
+            // 빈 칸 : "용병 모집" (글자까지 이미지)
+            GameObject emptyRoot = NewImage("EmptyRoot", slot.transform, "UI_Poster_Empty").gameObject;
 
-            // 플레이어가 있을 때 : 플레이어 이름 / 캐릭터 그림 / 캐릭터 이름
+            // 플레이어가 있을 때 : 플레이어 이름 / 캐릭터 그림 / 캐릭터 이름 / 도장
             GameObject characterRoot = NewUI("CharacterRoot", slot.transform);
             Stretch(characterRoot.GetComponent<RectTransform>(), 0f);
 
-            TMP_Text playerName = NewText("PlayerNameText", characterRoot.transform, "Player", 30, TextAlignmentOptions.Center);
-            SetTopStrip(playerName.rectTransform, -20f, 50f);
+            TMP_Text playerName = NewText("PlayerNameText", characterRoot.transform, "Player", 32, TextAlignmentOptions.Center);
+            SetBox(playerName.rectTransform, new Vector2(0f, 178f), new Vector2(260f, 46f));
 
-            GameObject iconGo = NewUI("CharacterIcon", characterRoot.transform);
-            Image icon = iconGo.AddComponent<Image>();
-            icon.preserveAspect = true;
-            icon.raycastTarget = false;
-            RectTransform iconRect = iconGo.GetComponent<RectTransform>();
-            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
-            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
-            iconRect.pivot = new Vector2(0.5f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(0f, 20f);
-            iconRect.sizeDelta = new Vector2(300f, 300f);
+            Image frame = NewImage("Frame", characterRoot.transform, "UI_Frame_Poster");
+            frame.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            Image icon = NewIcon("CharacterIcon", frame.transform, new Vector2(0f, -27f), new Vector2(230f, 230f));
 
-            TMP_Text unitName = NewText("UnitNameText", characterRoot.transform, "캐릭터", 36, TextAlignmentOptions.Center);
-            SetBottomStrip(unitName.rectTransform, 30f, 60f);
+            TMP_Text unitName = NewText("UnitNameText", characterRoot.transform, "캐릭터", 38, TextAlignmentOptions.Center);
+            SetBox(unitName.rectTransform, new Vector2(0f, -177f), new Vector2(200f, 56f));
+
+            Image seal = NewImage("Seal", characterRoot.transform, "UI_Wax_Seal");
+            SetBox(seal.rectTransform, new Vector2(106f, -190f), new Vector2(72f, 72f));
 
             characterRoot.SetActive(false);
 
@@ -218,20 +201,23 @@ namespace PROJECT3D
             return ui;
         }
 
-        // 하단 버튼 : 좌측 [능력치 업그레이드] [옵션], 우측 [시작하기] [나가기]
+        // 하단 버튼 : 좌측 [능력치 업그레이드] [옵션], 우측 [나가기] [시작하기] (글자까지 이미지)
         private void CreateBottomButtons(Transform canvas)
         {
-            shopButton = NewButton("ShopButton", canvas, "능력치 업그레이드", out TMP_Text _);
-            SetCorner(shopButton.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(140f, 70f), new Vector2(340f, 70f));
+            shopButton = CreateNoteButton("ShopButton", canvas, "UI_Note_Shop", 0f, 100f, 48f, 0.8f);
+            optionButton = CreateNoteButton("OptionButton", canvas, "UI_Note_Option", 0f, 500f, 48f, -1f);
+            backButton = CreateNoteButton("BackButton", canvas, "UI_Note_Back", 1f, -420f, 48f, 1f);
+            startButton = CreateNoteButton("StartButton", canvas, "UI_Note_Start", 1f, -48f, 40f, -1.2f);
+        }
 
-            optionButton = NewButton("OptionButton", canvas, "옵션", out TMP_Text _);
-            SetCorner(optionButton.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(510f, 70f), new Vector2(180f, 70f));
-
-            startButton = NewButton("StartButton", canvas, "시작하기", out TMP_Text _);
-            SetCorner(startButton.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(-350f, 70f), new Vector2(240f, 70f));
-
-            backButton = NewButton("BackButton", canvas, "나가기", out TMP_Text _);
-            SetCorner(backButton.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(-90f, 70f), new Vector2(220f, 70f));
+        // side : 0 = 좌측 하단, 1 = 우측 하단 기준
+        private Button CreateNoteButton(string name, Transform canvas, string spriteName, float side, float x, float y, float angle)
+        {
+            Button button = NewNoticeButton(name, canvas, spriteName);
+            RectTransform rect = button.GetComponent<RectTransform>();
+            Place(rect, new Vector2(side, 0f), new Vector2(x, y));
+            rect.localEulerAngles = new Vector3(0f, 0f, angle);
+            return button;
         }
 
         #endregion
@@ -240,19 +226,14 @@ namespace PROJECT3D
 
         private void CreateCharacterPopup(Transform canvas)
         {
-            GameObject window = CreateWindow(canvas, "CharacterPopup", "캐릭터 선택", new Vector2(1000f, 700f), out Button closeButton);
-            Transform grid = CreateGrid(window.transform, new Vector2(170f, 200f), 130f);
+            GameObject popup = CreateWindow(canvas, "CharacterPopup", "UI_Window_Character", out Transform window, out Button closeButton);
+            CharacterSlotUI template = CreateCharacterSlotTemplate(window);
+            Transform grid = CreateGrid(window, template.GetComponent<RectTransform>().sizeDelta, new Vector2(30f, 0f), 2, 130f);
 
-            TMP_Text info = NewText("InfoText", window.transform, "", 30, TextAlignmentOptions.Center);
-            SetBottomStrip(info.rectTransform, 25f, 90f);
-
-            CharacterSlotUI template = CreateCharacterSlotTemplate(window.transform);
-
-            characterSelectPanel = window.AddComponent<CharacterSelectPanel>();
+            characterSelectPanel = popup.AddComponent<CharacterSelectPanel>();
             SerializedObject so = new SerializedObject(characterSelectPanel);
             SetField(so, "slotPrefab", template);
             SetField(so, "slotParent", grid);
-            SetField(so, "infoText", info);
             SetField(so, "closeButton", closeButton);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -260,51 +241,58 @@ namespace PROJECT3D
         // 캐릭터 칸 견본 (꺼둔 채로 두고 CharacterSelectPanel이 복사해서 쓴다)
         private CharacterSlotUI CreateCharacterSlotTemplate(Transform parent)
         {
-            GameObject slot = NewUI("CharacterSlotTemplate", parent);
-            slot.GetComponent<RectTransform>().sizeDelta = new Vector2(170f, 200f);
-            Image bg = slot.AddComponent<Image>();
-            bg.color = OutlineColor;
-            Button button = slot.AddComponent<Button>();
-            button.targetGraphic = bg;
+            Button button = NewNoticeButton("CharacterSlotTemplate", parent, "UI_Slip_Character");
+            GameObject slot = button.gameObject;
 
-            // 선택 표시 : 노란 테두리 (안쪽 판보다 먼저 만들어서 뒤에 깔린다)
-            GameObject selectedMark = NewUI("SelectedMark", slot.transform);
-            Image markImage = selectedMark.AddComponent<Image>();
-            markImage.color = SelectedColor;
-            markImage.raycastTarget = false;
-            Stretch(selectedMark.GetComponent<RectTransform>(), 0f);
+            Image frame = NewImage("Frame", slot.transform, "UI_Frame_Character");
+            frame.rectTransform.anchoredPosition = new Vector2(0f, 88f);
+            Image icon = NewIcon("Icon", frame.transform, Vector2.zero, new Vector2(300f, 334f));
 
-            GameObject inner = NewUI("Inner", slot.transform);
-            Image innerImage = inner.AddComponent<Image>();
-            innerImage.color = SlotColor;
-            innerImage.raycastTarget = false;
-            Stretch(inner.GetComponent<RectTransform>(), 6f);
+            TMP_Text nameText = NewText("NameText", slot.transform, "이름", 42, TextAlignmentOptions.Center);
+            SetBox(nameText.rectTransform, new Vector2(0f, -126f), new Vector2(260f, 60f));
 
-            Image icon = NewIcon("Icon", slot.transform, new Vector2(0f, -15f), new Vector2(130f, 130f));
+            TMP_Text hpText = CreateStatColumn(slot.transform, "Hp", "체력", -104f);
+            TMP_Text damageText = CreateStatColumn(slot.transform, "Damage", "공격력", 0f);
+            TMP_Text defenseText = CreateStatColumn(slot.transform, "Defense", "방어력", 104f);
 
-            TMP_Text nameText = NewText("NameText", slot.transform, "이름", 26, TextAlignmentOptions.Center);
-            SetBottomStrip(nameText.rectTransform, 10f, 40f);
+            // 선택 표시 : 밀랍 도장
+            Image selectedMark = NewImage("SelectedMark", slot.transform, "UI_Wax_Seal");
+            selectedMark.rectTransform.anchoredPosition = new Vector2(132f, -104f);
 
             CharacterSlotUI ui = slot.AddComponent<CharacterSlotUI>();
             SerializedObject so = new SerializedObject(ui);
             SetField(so, "button", button);
             SetField(so, "icon", icon);
             SetField(so, "nameText", nameText);
-            SetField(so, "selectedMark", selectedMark);
+            SetField(so, "hpText", hpText);
+            SetField(so, "damageText", damageText);
+            SetField(so, "defenseText", defenseText);
+            SetField(so, "selectedMark", selectedMark.gameObject);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             slot.SetActive(false);
             return ui;
         }
 
+        // 능력치 이름 / 값 한 칸. 값 글자를 돌려준다
+        private TMP_Text CreateStatColumn(Transform parent, string name, string label, float x)
+        {
+            TMP_Text labelText = NewText(name + "Label", parent, label, 22, TextAlignmentOptions.Center);
+            labelText.color = FadedInkColor;
+            SetBox(labelText.rectTransform, new Vector2(x, -182f), new Vector2(100f, 32f));
+
+            TMP_Text valueText = NewText(name + "Text", parent, "0", 30, TextAlignmentOptions.Center);
+            SetBox(valueText.rectTransform, new Vector2(x, -218f), new Vector2(100f, 42f));
+            return valueText;
+        }
+
         private void CreateShopPopup(Transform canvas)
         {
-            GameObject window = CreateWindow(canvas, "ShopPopup", "능력치 업그레이드", new Vector2(1100f, 860f), out Button closeButton);
-            Transform grid = CreateGrid(window.transform, new Vector2(180f, 215f), 30f);
+            GameObject popup = CreateWindow(canvas, "ShopPopup", "UI_Window_Shop", out Transform window, out Button closeButton);
+            ShopSlotUI template = CreateShopSlotTemplate(window);
+            Transform grid = CreateGrid(window, template.GetComponent<RectTransform>().sizeDelta, new Vector2(0f, 4f), 5, 142f);
 
-            ShopSlotUI template = CreateShopSlotTemplate(window.transform);
-
-            shopPanel = window.AddComponent<ShopPanel>();
+            shopPanel = popup.AddComponent<ShopPanel>();
             SerializedObject so = new SerializedObject(shopPanel);
             SetField(so, "slotPrefab", template);
             SetField(so, "slotParent", grid);
@@ -315,28 +303,25 @@ namespace PROJECT3D
         // 상점 칸 견본 : 아이콘 / 이름 / 단계 / 수치 / 비용, 칸 전체가 구매 버튼
         private ShopSlotUI CreateShopSlotTemplate(Transform parent)
         {
-            GameObject slot = NewUI("ShopSlotTemplate", parent);
-            slot.GetComponent<RectTransform>().sizeDelta = new Vector2(180f, 215f);
-            Image bg = slot.AddComponent<Image>();
-            bg.color = SlotColor;
-            slot.AddComponent<Outline>().effectColor = OutlineColor;
-            Button buyButton = slot.AddComponent<Button>();
-            buyButton.targetGraphic = bg;
+            Button buyButton = NewNoticeButton("ShopSlotTemplate", parent, "UI_Slip_Shop_1");
+            GameObject slot = buyButton.gameObject;
 
-            Image icon = NewIcon("Icon", slot.transform, new Vector2(0f, -12f), new Vector2(80f, 80f));
+            Image iconBack = NewImage("IconBack", slot.transform, "UI_Badge"); // 흰 아이콘도 보이도록 어두운 원판
+            iconBack.rectTransform.anchoredPosition = new Vector2(0f, 50f);
+            Image icon = NewIcon("Icon", iconBack.transform, Vector2.zero, new Vector2(54f, 54f));
 
-            TMP_Text nameText = NewText("NameText", slot.transform, "스탯", 24, TextAlignmentOptions.Center);
-            SetTopStrip(nameText.rectTransform, -96f, 32f);
+            TMP_Text nameText = NewText("NameText", slot.transform, "스탯", 23, TextAlignmentOptions.Center);
+            SetBox(nameText.rectTransform, new Vector2(0f, -4f), new Vector2(180f, 32f));
 
-            TMP_Text levelText = NewText("LevelText", slot.transform, "0 / 5", 22, TextAlignmentOptions.Center);
-            SetTopStrip(levelText.rectTransform, -128f, 28f);
+            TMP_Text valueText = NewText("ValueText", slot.transform, "0 → 10", 20, TextAlignmentOptions.Center);
+            SetBox(valueText.rectTransform, new Vector2(0f, -31f), new Vector2(180f, 28f));
 
-            TMP_Text valueText = NewText("ValueText", slot.transform, "0 → 10", 22, TextAlignmentOptions.Center);
-            SetTopStrip(valueText.rectTransform, -156f, 28f);
+            TMP_Text levelText = NewText("LevelText", slot.transform, "○○○○○", 16, TextAlignmentOptions.Center);
+            SetBox(levelText.rectTransform, new Vector2(0f, -54f), new Vector2(180f, 22f));
 
-            TMP_Text costText = NewText("CostText", slot.transform, "100", 24, TextAlignmentOptions.Center);
-            costText.color = GoldColor;
-            SetBottomStrip(costText.rectTransform, 8f, 32f);
+            TMP_Text costText = NewText("CostText", slot.transform, "100", 23, TextAlignmentOptions.Center);
+            costText.color = CostColor;
+            SetBox(costText.rectTransform, new Vector2(0f, -78f), new Vector2(180f, 30f));
 
             ShopSlotUI ui = slot.AddComponent<ShopSlotUI>();
             SerializedObject so = new SerializedObject(ui);
@@ -354,54 +339,45 @@ namespace PROJECT3D
 
         private void CreateOptionPopup(Transform canvas)
         {
-            optionPanel = CreateWindow(canvas, "OptionPopup", "옵션", new Vector2(700f, 450f), out optionCloseButton);
+            optionPanel = CreateWindow(canvas, "OptionPopup", "UI_Window_Option", out Transform window, out optionCloseButton);
 
-            TMP_Text body = NewText("BodyText", optionPanel.transform, "준비 중입니다", 32, TextAlignmentOptions.Center);
-            RectTransform rect = body.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(600f, 120f);
+            TMP_Text body = NewText("BodyText", window, "준비 중입니다", 32, TextAlignmentOptions.Center);
+            SetBox(body.rectTransform, Vector2.zero, new Vector2(600f, 120f));
         }
 
-        // 가운데 창 + 제목 + 우측 상단 X 버튼
-        private GameObject CreateWindow(Transform canvas, string name, string title, Vector2 size, out Button closeButton)
+        // 화면 전체를 어둡게 덮는 막 + 가운데 양피지 창 (제목은 이미지에 그려져 있다) + 우측 상단 닫기 도장
+        private GameObject CreateWindow(Transform canvas, string name, string spriteName, out Transform window, out Button closeButton)
         {
-            GameObject window = NewPanel(name, canvas, size);
-            window.AddComponent<Outline>().effectColor = OutlineColor;
-            RectTransform rect = window.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, 30f);
+            GameObject popup = NewUI(name, canvas);
+            popup.AddComponent<Image>().color = DimColor;
+            Stretch(popup.GetComponent<RectTransform>(), 0f);
 
-            TMP_Text titleText = NewText("TitleText", window.transform, title, 44, TextAlignmentOptions.Center);
-            SetTopStrip(titleText.rectTransform, -20f, 70f);
+            window = NewImage("Window", popup.transform, spriteName).transform;
 
-            closeButton = NewButton("CloseButton", window.transform, "X", out TMP_Text _);
-            SetCorner(closeButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-15f, -15f), new Vector2(70f, 70f));
-
-            return window;
+            closeButton = NewNoticeButton("CloseButton", window, "UI_Wax_Close");
+            RectTransform rect = closeButton.GetComponent<RectTransform>();
+            Place(rect, new Vector2(1f, 1f), new Vector2(-34f, -34f));
+            rect.sizeDelta = new Vector2(76f, 76f);
+            return popup;
         }
 
-        // 창 안의 칸 배치 영역 (제목 아래 ~ bottomSpace 위)
-        private Transform CreateGrid(Transform window, Vector2 cellSize, float bottomSpace)
+        // 창 안의 쪽지 배치 영역 (제목 아래부터)
+        private Transform CreateGrid(Transform window, Vector2 cellSize, Vector2 spacing, int columnCount, float topSpace)
         {
             GameObject go = NewUI("Grid", window);
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.offsetMin = new Vector2(30f, bottomSpace);
-            rect.offsetMax = new Vector2(-30f, -110f);
+            rect.offsetMin = new Vector2(30f, 30f);
+            rect.offsetMax = new Vector2(-30f, -topSpace);
 
-            GridLayoutGroup grid = go.AddComponent<GridLayoutGroup>();
+            NoticeGridLayout grid = go.AddComponent<NoticeGridLayout>();
             grid.cellSize = cellSize;
-            grid.spacing = new Vector2(16f, 16f);
+            grid.spacing = spacing;
             grid.childAlignment = TextAnchor.UpperCenter;
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 5;
+            grid.constraintCount = columnCount;
             return go.transform;
         }
 
@@ -460,6 +436,13 @@ namespace PROJECT3D
 
         #region 도우미
 
+        // 인스펙터에서 폰트를 안 넣었으면 프로젝트 폰트를 쓴다
+        private void FindFontIfEmpty()
+        {
+            if (font == null) font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            if (font == null) Debug.LogWarning("[LobbyUIBuilder] 폰트를 찾지 못해 TMP 기본 폰트를 씁니다");
+        }
+
         private GameObject NewUI(string name, Transform parent)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
@@ -467,12 +450,20 @@ namespace PROJECT3D
             return go;
         }
 
-        private GameObject NewPanel(string name, Transform parent, Vector2 size)
+        // SpriteFolder의 이미지를 화면 크기에 맞춰 만든다 (클릭은 받지 않는다)
+        private Image NewImage(string name, Transform parent, string spriteName, float scale = SpriteScale)
         {
-            GameObject go = NewUI(name, parent);
-            go.AddComponent<Image>().color = PanelColor;
-            go.GetComponent<RectTransform>().sizeDelta = size;
-            return go;
+            Image image = NewUI(name, parent).AddComponent<Image>();
+            image.raycastTarget = false;
+            image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteFolder + spriteName + ".png");
+            if (image.sprite == null)
+            {
+                Debug.LogWarning($"[LobbyUIBuilder] 이미지를 찾지 못했습니다 : {spriteName}");
+                return image;
+            }
+
+            image.rectTransform.sizeDelta = image.sprite.rect.size * scale;
+            return image;
         }
 
         private TMP_Text NewText(string name, Transform parent, string text, float size, TextAlignmentOptions align)
@@ -483,38 +474,38 @@ namespace PROJECT3D
             tmp.text = text;
             tmp.fontSize = size;
             tmp.alignment = align;
-            tmp.color = TextColor;
+            tmp.color = InkColor;
             tmp.raycastTarget = false;
             return tmp;
         }
 
-        private Button NewButton(string name, Transform parent, string label, out TMP_Text labelText)
+        // 양피지 이미지 버튼
+        private Button NewNoticeButton(string name, Transform parent, string spriteName)
         {
-            GameObject go = NewUI(name, parent);
-            Image image = go.AddComponent<Image>();
-            image.color = ButtonColor;
-            go.AddComponent<Outline>().effectColor = OutlineColor;
-            Button button = go.AddComponent<Button>();
+            Image image = NewImage(name, parent, spriteName);
+            image.raycastTarget = true;
+
+            Button button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
 
-            labelText = NewText("Label", go.transform, label, 32, TextAlignmentOptions.Center);
-            Stretch(labelText.rectTransform, 0f);
+            // 버튼 색은 이미지에 곱해진다. 평소에는 조금 어둡고 마우스를 올리면 원래 밝기
+            ColorBlock colors = button.colors;
+            colors.normalColor = NoticeColor;
+            colors.selectedColor = NoticeColor;
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = NoticePressedColor;
+            colors.disabledColor = NoticeDisabledColor;
+            button.colors = colors;
             return button;
         }
 
-        // 부모 상단 가운데에 붙는 아이콘 (스프라이트 자리)
+        // 데이터로 그림이 정해지는 자리 (부모 가운데 기준)
         private Image NewIcon(string name, Transform parent, Vector2 position, Vector2 size)
         {
-            GameObject go = NewUI(name, parent);
-            Image image = go.AddComponent<Image>();
+            Image image = NewUI(name, parent).AddComponent<Image>();
             image.preserveAspect = true;
             image.raycastTarget = false;
-            RectTransform rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 1f);
-            rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
+            SetBox(image.rectTransform, position, size);
             return image;
         }
 
@@ -527,34 +518,23 @@ namespace PROJECT3D
             rect.offsetMax = new Vector2(-padding, -padding);
         }
 
-        // 부모 상단에 가로로 꽉 찬 띠
-        private void SetTopStrip(RectTransform rect, float y, float height)
+        // 부모 가운데 기준 위치와 크기
+        private void SetBox(RectTransform rect, Vector2 position, Vector2 size)
         {
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, y);
-            rect.sizeDelta = new Vector2(0f, height);
-        }
-
-        // 부모 하단에 가로로 꽉 찬 띠
-        private void SetBottomStrip(RectTransform rect, float y, float height)
-        {
-            rect.anchorMin = new Vector2(0f, 0f);
-            rect.anchorMax = new Vector2(1f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, y);
-            rect.sizeDelta = new Vector2(0f, height);
-        }
-
-        // 화면 모서리에 붙이기 (corner = 앵커이자 피벗. 예: (1,0) = 우측 하단)
-        private void SetCorner(RectTransform rect, Vector2 corner, Vector2 position, Vector2 size)
-        {
-            rect.anchorMin = corner;
-            rect.anchorMax = corner;
-            rect.pivot = corner;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
+        }
+
+        // 부모의 한 지점(anchor)에 같은 지점을 맞춰 붙인다. 예 : (1,0) = 우측 하단
+        private void Place(RectTransform rect, Vector2 anchor, Vector2 position)
+        {
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = anchor;
+            rect.anchoredPosition = position;
         }
 
         #endregion

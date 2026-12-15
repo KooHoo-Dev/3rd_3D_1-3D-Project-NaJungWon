@@ -11,7 +11,7 @@ namespace PROJECT3D
         [SerializeField] private Button buyButton;
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text nameText;
-        [SerializeField] private TMP_Text levelText; // 2 / 5
+        [SerializeField] private TMP_Text levelText; // ●●○○○ (산 단계만큼 채운다)
         [SerializeField] private TMP_Text valueText; // 10 → 20
         [SerializeField] private TMP_Text costText;  // 200 or MAX
 
@@ -44,7 +44,7 @@ namespace PROJECT3D
             float currentValue = 0f;
             if (level > 0) currentValue = shopTable.Get(Type, level).Value;
 
-            levelText.SetText($"{level} / {maxLevel}");
+            levelText.SetText(new string('●', level) + new string('○', maxLevel - level));
 
             // 최대 단계
             if (level >= maxLevel)
@@ -57,7 +57,7 @@ namespace PROJECT3D
 
             ShopDef next = shopTable.Get(Type, level + 1);
             valueText.SetText($"{currentValue} → {next.Value}");
-            costText.SetText(next.Cost.ToString());
+            costText.SetText(next.Cost.ToString("N0"));
             buyButton.interactable = data.Gold >= next.Cost; // 골드가 모자라면 못 누른다
         }
 

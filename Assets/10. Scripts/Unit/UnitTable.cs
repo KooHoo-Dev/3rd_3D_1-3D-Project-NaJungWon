@@ -31,6 +31,8 @@ namespace PROJECT3D
                 if(unitBody == null) Debug.LogWarning($"[UnitTable] {dto.PrefabKey} 경로에 파일 없음");
                 Sprite sprite = Resources.Load<Sprite>(dto.SpriteKey);
                 if(sprite == null) Debug.LogWarning($"[UnitTable] {dto.SpriteKey} 경로에 파일 없음");
+                Sprite fullSprite = Resources.Load<Sprite>(dto.SpriteKey + "_Full");
+                if(fullSprite == null) fullSprite = sprite;
                 SkillDef passiveSkillDef = skillTable.Get(dto.PassiveSkillID);
                 if(passiveSkillDef == null) Debug.LogWarning($"[UnitTable] {dto.PassiveSkillID} 경로에 파일 없음");
                 SkillDef eSkillDef = skillTable.Get(dto.ESkillID);
@@ -44,6 +46,7 @@ namespace PROJECT3D
                     Name = dto.Name,
                     UnitBody = unitBody,
                     Sprite = sprite,
+                    FullSprite = fullSprite,
                     PassiveSkill = passiveSkillDef,
                     ESkill = eSkillDef,
                     QSkill = qSkillDef,

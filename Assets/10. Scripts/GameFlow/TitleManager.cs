@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace PROJECT3D
@@ -13,6 +14,7 @@ namespace PROJECT3D
         [SerializeField] private Button joinRoomButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button exitButton;
+        [SerializeField] private TMP_Text versionText; // 우측 하단 버전 표시
 
         [Header("설정 창 (임시)")]
         [SerializeField] private GameObject settingsPanel;
@@ -36,6 +38,7 @@ namespace PROJECT3D
             Debug.Log($"[TitleManager] 보유 골드 : {GameSession.Instance.Data.Gold}");
 
             settingsPanel.SetActive(false); // 새로 추가
+            if (versionText != null) versionText.SetText("v" + Application.version);
         }
 
         #endregion

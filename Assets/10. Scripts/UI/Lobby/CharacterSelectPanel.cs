@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,7 +10,6 @@ namespace PROJECT3D
     {
         [SerializeField] private CharacterSlotUI slotPrefab;
         [SerializeField] private Transform slotParent;
-        [SerializeField] private TMP_Text infoText; // 고른 캐릭터 정보
         [SerializeField] private Button closeButton; // 새로 추가
 
         private List<CharacterSlotUI> slots = new List<CharacterSlotUI>();
@@ -76,10 +74,6 @@ namespace PROJECT3D
             {
                 slots[i].SetSelected(slots[i].Def.ID == selectedID);
             }
-
-            UnitDef def = TableLoader.Instance.UnitTable.Get(selectedID);
-            infoText.SetText($"{def.Name}\n" +
-                             $"체력 {def.UnitStat.MaxHp} · 공격력 {def.UnitStat.Damage} · 방어력 {def.UnitStat.Defense}");
         }
 
         #endregion

@@ -12,6 +12,9 @@ namespace PROJECT3D
         [SerializeField] private Button button;
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text nameText;
+        [SerializeField] private TMP_Text hpText;
+        [SerializeField] private TMP_Text damageText;
+        [SerializeField] private TMP_Text defenseText;
         [SerializeField] private GameObject selectedMark; // 선택했을 때 켜지는 표시
 
         public UnitDef Def { get; private set; }
@@ -22,8 +25,11 @@ namespace PROJECT3D
         {
             Def = def;
 
-            icon.sprite = def.Sprite;
+            icon.sprite = def.FullSprite;
             nameText.SetText(def.Name);
+            hpText.SetText(def.UnitStat.MaxHp.ToString());
+            damageText.SetText(def.UnitStat.Damage.ToString());
+            defenseText.SetText(def.UnitStat.Defense.ToString());
 
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => onClicked(def));

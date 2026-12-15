@@ -37,7 +37,8 @@ namespace PROJECT3D
         public SkillDef ESkill;
         public SkillDef QSkill;
         public int StartWeaponID; // 새로 추가 : 시작 무기증강 ID (-1 = 없음). 증강 표가 유닛 표보다 늦게 로드돼서 ID로 들고 있다
-        public Sprite Sprite; //캐릭터 아이콘
+        public Sprite Sprite; //캐릭터 아이콘 (상반신)
+        public Sprite FullSprite; //캐릭터 선택 포스터용 전신 그림. 파일 이름은 아이콘 이름 + "_Full" (없으면 아이콘을 쓴다)
         public StatClass UnitStat;
     }
 }

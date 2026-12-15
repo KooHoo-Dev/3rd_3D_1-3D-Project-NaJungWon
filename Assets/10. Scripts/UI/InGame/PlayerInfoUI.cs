@@ -46,6 +46,10 @@ namespace PROJECT3D
                 if (skills[i] != null) skillSlots[i].SetCooldown(skills[i].CooldownRemain, skills[i].Cooldown); // [변경] 전체 시간도 넘겨서 원형 덮개 비율
             }
 
+            // 새로 추가 : 패시브 쿨타임 (처치 회복 등 쿨타임 있는 패시브만. 없으면 Cooldown = 0이라 덮개 없음)
+            if (controller != null && controller.Passive != null)
+                passiveSlot.SetCooldown(controller.Passive.CooldownRemain, controller.Passive.Cooldown);
+
             // 새로 추가 : 조준점은 줌인(조준) 중에만
             if (crosshair != null && controller != null)
             {

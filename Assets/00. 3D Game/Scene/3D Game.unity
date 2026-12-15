@@ -6516,8 +6516,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 257907737}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.16344696, y: 0.00000046279658, z: -0.00000004532008, w: -0.9865522}
-  m_LocalPosition: {x: 0.00002092123, y: -1.7609568, z: -18.163128}
+  m_LocalRotation: {x: 0.00000005065027, y: 0.93969274, z: -0.34201995, w: 0.00000057893385}
+  m_LocalPosition: {x: 4.0000277, y: -1.1231966, z: -23.510391}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6607,11 +6607,11 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.1
-  far clip plane: 5000
-  field of view: 45
+  near clip plane: 0.3
+  far clip plane: 1000
+  field of view: 60.000004
   orthographic: 0
-  orthographic size: 10
+  orthographic size: 5
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -30746,9 +30746,12 @@ MonoBehaviour:
   maxAliveEnemies: 300
   hpGrowthPerMinute: 0.2
   damageGrowthPerMinute: 0.15
-  minSpawnDistance: 4
-  maxSpawnDistance: 10
-  ruleMinSpawnDistance: 12
+  bossFightAliveRate: 0.3
+  bossFightIntervalRate: 2.5
+  stopWavesInBossFight: 1
+  minSpawnDistance: 10
+  maxSpawnDistance: 14
+  ruleMinSpawnDistance: 15
   ruleMaxSpawnDistance: 30
   minEnemyGap: 2
   maxTryCount: 20

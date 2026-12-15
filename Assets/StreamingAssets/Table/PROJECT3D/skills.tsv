@@ -3,5 +3,5 @@ ID	Name	PrefabKey	IconKey	MaxHp	HealthRegeneration	Damage	Cooldown	Defense	Speed
 01	검기	PROJECT3D/Prefabs/Skill/Skill_Slash	PROJECT3D/Sprites/Skill/Warrior_Slash	0	0	40	7	0	0	0	0	0	0	0	0	0	0
 02	파이어 볼	PROJECT3D/Prefabs/Skill/Skill_FireBall	PROJECT3D/Sprites/Skill/Wizard_FireBall	0	0	50	10	0	0	0	0	0	0	0	0	0	0
 03	광역 마법	PROJECT3D/Prefabs/Skill/Skill_GroundBomb	PROJECT3D/Sprites/Skill/Wizard_Bomb	0	0	60	10	0	0	0	0	0	0	0	0	0	0
-04	처치 회복	PROJECT3D/Prefabs/Skill/Passive_KillHeal	""	0	0	0	0	0	0	0	0	0	0	0	0	0	적을 처치할 때마다 체력을 회복한다
+04	처치 회복	PROJECT3D/Prefabs/Skill/Passive_KillHeal	""	0	0	0	8	0	0	0	0	0	0	0	0	0	쿨타임이 아닐 때 적을 10마리 처치하면 최대 체력의 6%를 회복한다 (쿨타임 8초)
 06	벽 생성	PROJECT3D/Prefabs/Skill/Skill_Wall	""	0	0	0	12	0	0	0	0	0	0	0	0	0	바닥에서 벽을 솟아오르게 한다. 돌진하는 적에게 부서진다.
